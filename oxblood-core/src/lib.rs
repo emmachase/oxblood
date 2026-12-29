@@ -2,8 +2,6 @@
 //! It reaches nothing outside the program.
 
 #![forbid(unsafe_code)]
-// While porting: goes when no `todo!()` is left
-#![allow(unused_variables, dead_code, unused_imports, private_interfaces)]
 
 #[macro_use]
 mod options;
@@ -46,10 +44,9 @@ mod theme;
 mod tree;
 mod ui;
 
-use std::collections::HashMap;
 
 pub use ask::*;
-pub use atlas::*;
+pub(crate) use atlas::*;
 pub use canvas::*;
 pub use color::*;
 pub use edit::*;
@@ -59,7 +56,7 @@ pub use font_names::*;
 pub use fonts::*;
 pub use frame::*;
 pub use geom::*;
-pub use icon::*;
+pub(crate) use icon::*;
 pub use id_map::*;
 pub use images::*;
 pub use input::*;

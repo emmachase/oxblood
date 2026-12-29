@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["oxblood-core", "oxblood-drive", "oxblood-linux", "oxblood-pictures", "tools/ox"]
+members = [
+    "oxblood", "oxblood-core", "oxblood-drive", "oxblood-linux", "oxblood-mac", "oxblood-pictures", "oxblood-win", "tools/ox",
+    "examples/counter", "examples/gallery", "examples/portrait", "examples/sample",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -9,9 +12,12 @@ rust-version = "1.95"
 license = "MIT"
 
 [workspace.dependencies]
+oxblood = { path = "oxblood" }
 oxblood-core = { path = "oxblood-core" }
 oxblood-drive = { path = "oxblood-drive" }
 oxblood-linux = { path = "oxblood-linux" }
+oxblood-mac = { path = "oxblood-mac" }
+oxblood-win = { path = "oxblood-win" }
 miniz_oxide = "0.8"
 unicode-segmentation = "1"
 

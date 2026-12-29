@@ -32,9 +32,60 @@ options! {
 }
 
 impl Ui {
-    /// Text of many lines that wraps: `if ui.text_area("Notes", mut app.notes) { .. }` is `true` when the user changed it.
-    /// Ctrl+Enter shows up in [`Ui::submitted`]. Only what can be seen costs anything, so the text can be long.
+    /// Text of many lines that wraps: `if ui.text_area("Notes", &mut app.notes, AreaOptions::DEFAULT) { .. }` is `true`
+    /// when the user changed it. Ctrl+Enter shows up in [`Ui::submitted`]. Only what can be seen costs anything, so the
+    /// text can be long.
     pub fn text_area(&mut self, name: &str, text: &mut String, options: AreaOptions) -> bool {
-        todo!()
+        let o = options;
+        let (align, fg) = (o.style.text_align, o.style.fg);
+        let most = o.max_lines.max(o.min_lines);
+        let frame = FieldFrame { titled: o.titled, error: !o.error.is_empty(), area: true };
+        let node = self.open_field(name, o.style, frame);
+        if o.autofocus {
+            self.focus_new();
+        }
+        let how = Editing {
+            hint: o.hint.clone(),
+            read_only: o.read_only,
+            limit: o.limit,
+            tabs: o.tabs,
+            wrap: o.wrap,
+            text_align: align,
+            fg,
+            ..Editing::DEFAULT
+        };
+        let r = self.edit_area(text, most, how);
+        // How high a line is comes from the last layout
+        let Node { id, style, .. } = &mut self.nodes[node as usize];
+        if let Some(f) = self.input.fields.iter().find(|f| f.id == *id)
+            && matches!(style.h, Len::Fit)
+        {
+            let line_h = f.area.line_h;
+            let pad = style.padding().height();
+            style.min_h = or_else(style.min_h, line_h * o.min_lines as f32 + pad);
+            style.max_h = or_else(style.max_h, line_h * most as f32 + pad);
+        }
+        // It grows at once with what's typed
+        if r.changed {
+            self.snap();
+        }
+        self.shut();
+        let count = o.counter.then(|| grapheme_count(text));
+        let below = self.field_below(&o.helper, &o.error, count, o.limit);
+        let meaning = Meaning {
+            edited: true,
+            placeholder: o.hint,
+            read_only: o.read_only,
+            required: o.required,
+            invalid: !o.error.is_empty(),
+            described_by: below,
+            ..Meaning::DEFAULT
+        };
+        self.said.push(Said { node, meaning });
+        self.shut();
+        r.changed
     }
 }
+
+#[cfg(test)]
+mod tests;

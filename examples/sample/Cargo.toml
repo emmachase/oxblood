@@ -1,0 +1,18 @@
+[package]
+name = "sample"
+description = "What the counter leaves out: an own title bar, something that moves, another thread, a question to the system"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# For agents and scripts, who drive it with `ox`
+drive = ["oxblood/drive"]
+
+[dependencies]
+oxblood = { path = "../../oxblood" }
+
+[lints]
+workspace = true

@@ -9,6 +9,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "counter"
+version = "0.1.0"
+dependencies = [
+ "oxblood",
+]
+
+[[package]]
+name = "gallery"
+version = "0.1.0"
+dependencies = [
+ "oxblood",
+]
+
+[[package]]
 name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -23,6 +37,15 @@ version = "0.1.0"
 dependencies = [
  "oxblood-core",
  "oxblood-drive",
+]
+
+[[package]]
+name = "oxblood"
+version = "0.1.0"
+dependencies = [
+ "oxblood-core",
+ "oxblood-drive",
+ "oxblood-linux",
 ]
 
 [[package]]
@@ -49,12 +72,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxblood-mac"
+version = "0.1.0"
+dependencies = [
+ "oxblood-core",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "oxblood-pictures"
 version = "0.1.0"
 dependencies = [
  "oxblood-core",
  "oxblood-drive",
  "oxblood-linux",
+]
+
+[[package]]
+name = "oxblood-win"
+version = "0.1.0"
+dependencies = [
+ "oxblood-core",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "portrait"
+version = "0.1.0"
+dependencies = [
+ "oxblood",
+ "oxblood-drive",
+ "oxblood-linux",
+]
+
+[[package]]
+name = "sample"
+version = "0.1.0"
+dependencies = [
+ "oxblood",
 ]
 
 [[package]]

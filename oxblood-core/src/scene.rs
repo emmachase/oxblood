@@ -1,6 +1,23 @@
 //! What a frame looks like, as the GPU reads it. The core writes it, a renderer uploads these arrays unchanged and
 //! draws the steps in order. Everything ordinary is one kind of instance read by one shader, so a whole window is
 //! usually one draw call and painting order needs no sorting.
+//!
+//! A gradient in [`Scene::data`]: [0] kind (1 linear, 2 radial, 3 conic), stops (up to 8), 1 to mix in Oklab, -,
+//! [1] linear: from, to. Radial: middle, radii. Conic: middle, start in turns, -.
+//! Then the colors, not premultiplied, then their places 0 to 1, 4 to an entry.
+//!
+//! - Counts and indices in [`Scene::data`] are floats with whole values. Positions are absolute, not from the quad's
+//!   corner.
+//! - Every quad with a gradient has white as its color. Opacity is already in the colors of the stops, the same as in a
+//!   box's border color. Only Layers have it in the color of the quad, for all of them together.
+//! - The start of a conic gradient is in turns clockwise from the right, like that of an Arc.
+//! - The rect of a Box or Image is the box itself, so its soft edge reaches outside. For Shadow, Segment, Arc, Path
+//!   and Layers it already includes a pixel for that.
+//! - A dash is as long as the space after it, and the first one starts at distance 0. Caps are at both ends of a dash.
+//! - The first index of a band counts from the first of the packed indices, and an index counts curves of the same path.
+//!   A band also lists the curves up to 1 pixel outside it.
+//! - Blurs, also those of a [`Step`], are standard deviations in pixels. A shadow's `blur` in a style is twice that, like
+//!   in CSS.
 
 use crate::*;
 
@@ -92,8 +109,10 @@ impl Quad {
 }
 
 impl Color {
+    /// As [`Quad::color`] has it.
     pub fn pack(self) -> u32 {
-        todo!()
+        let byte = |x: f32| (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u32;
+        byte(self.r) | (byte(self.g) << 8) | (byte(self.b) << 16) | (byte(self.a) << 24)
     }
 }
 
@@ -152,15 +171,23 @@ defaults! {
     }
 }
 
-/// A pixel shader of the app's own, made by `sp shader`. 0 is none.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A pixel shader of the app's own, made by `ox shader`. 0 is none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ShaderId {
     pub n: u32,
 }
 
+/// An app's pixel shader, compiled for every platform by `ox shader`. Hand it to the renderer once for a [`ShaderId`].
+#[derive(Clone, Copy, Debug)]
+pub struct Shader {
+    pub spirv: &'static [u8],
+    pub dxil: &'static [u8],
+    pub metal: &'static str,
+}
+
 defaults! {
     /// From [`Images::add`], 0 is none.
-    #[derive(Clone, Copy, Debug, PartialEq)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub struct ImageId {
         pub n: u32 = 0,
     }
@@ -199,7 +226,7 @@ pub enum Step {
         opacity: f32,
         blur: f32,
         clip: u32,
-        keep: usize,
+        keep: u64,
         by: u32,
     },
     End,
@@ -247,3 +274,6 @@ pub struct AtlasPatch {
     /// One byte a pixel, or four when `color`
     pub pixels: Vec<u8>,
 }
+
+#[cfg(test)]
+mod tests;

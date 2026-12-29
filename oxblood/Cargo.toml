@@ -1,0 +1,21 @@
+[package]
+name = "oxblood"
+description = "A native GUI library: code that reads like immediate mode, a retained tree that remembers and animates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# Lets agents and scripts drive the program with `ox`, for a build of its own next to the app's
+drive = ["dep:oxblood-drive"]
+
+[dependencies]
+oxblood-core.workspace = true
+oxblood-drive = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+oxblood-linux.workspace = true
+
+[lints]
+workspace = true

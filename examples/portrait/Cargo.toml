@@ -1,0 +1,22 @@
+[package]
+name = "portrait"
+description = "A view through every part of the library, without a window: `portrait out.png [secs] [scale] [light]`"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# For agents and scripts, who drive it with `ox`
+drive = ["oxblood/drive"]
+
+[dependencies]
+oxblood = { path = "../../oxblood" }
+oxblood-drive.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+oxblood-linux.workspace = true
+
+[lints]
+workspace = true

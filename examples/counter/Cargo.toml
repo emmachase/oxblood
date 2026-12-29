@@ -1,0 +1,18 @@
+[package]
+name = "counter"
+description = "The smallest app: a number and two buttons"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# For agents and scripts, who drive it with `ox`
+drive = ["oxblood/drive"]
+
+[dependencies]
+oxblood = { path = "../../oxblood" }
+
+[lints]
+workspace = true

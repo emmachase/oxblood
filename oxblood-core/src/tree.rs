@@ -203,7 +203,7 @@ defaults! {
     pub struct Wheel {
         /// In points since the last frame, positive is down or right
         pub delta: Vec2 = Vec2::DEFAULT,
-        /// `.Notch` for a wheel that turns in steps
+        /// `Phase::Notch` for a wheel that turns in steps
         pub phase: Phase = Phase::Ended,
         /// The gesture began in this frame. It stays with this node until it ends, whatever is under the pointer.
         pub began: bool = false,
@@ -283,9 +283,21 @@ defaults! {
 
 /// The parts of an id: FNV-1a over the parent's id and the key.
 pub fn id_of(parent: u64, key: &[u8]) -> u64 {
-    todo!()
+    let mut h = parent ^ 0xcbf2_9ce4_8422_2325;
+    for b in key {
+        h = (h ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    // 0 stands for no node
+    h.max(1)
 }
 
-pub fn id_nth(parent: u64, kind: u64, n: usize) -> u64 {
-    todo!()
+/// The id of the `n`th thing of a kind in `parent`.
+pub fn id_nth(parent: u64, kind: u64, n: u64) -> u64 {
+    let mut h = (parent ^ kind.wrapping_mul(0x9e37_79b9_7f4a_7c15)).wrapping_add(n).wrapping_add(1);
+    h = (h ^ (h >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    h ^ (h >> 31)
 }
+
+#[cfg(test)]
+mod edge_tests;

@@ -21,7 +21,7 @@ impl SpringStep {
     /// doesn't change any more. A step without time doesn't count.
     #[inline]
     pub(crate) fn stalls(self, was: f32, is: f32, was_speed: f32, speed: f32) -> bool {
-        todo!()
+        is == was && self.yv > 0.0 && (speed - was_speed).abs() <= was_speed.abs() * 0.001
     }
 }
 
@@ -29,7 +29,31 @@ impl SpringStep {
 /// With `c` and `s` the two basic solutions (`s` starts at 0 with slope 1, `c` is what's left of `y`), it's
 /// `y' = (c + z*w*s)*y + s*v` and `v' = -w*w*s*y + (c - z*w*s)*v` in all three cases.
 pub(crate) fn spring_step(response: f32, bounce: f32, dt: f32) -> SpringStep {
-    todo!()
+    let t = f64::from(dt);
+    let w = std::f64::consts::TAU / f64::from(response);
+    let b = f64::from(bounce).clamp(-0.95, 1.0);
+    let z = if b >= 0.0 { 1.0 - b } else { 1.0 / (1.0 + b) };
+    let (c, s) = if (z - 1.0).abs() < 1.0e-6 {
+        let c = (-w * t).exp();
+        (c, c * t)
+    } else if z < 1.0 {
+        let d = w * (1.0 - z * z).sqrt();
+        let fade = (-z * w * t).exp();
+        (fade * (d * t).cos(), fade * (d * t).sin() / d)
+    } else {
+        let d = w * (z * z - 1.0).sqrt();
+        let quick = (-(z * w + d) * t).exp();
+        // z*w - d, written so nothing cancels out
+        let slow = (-(w * w / (z * w + d)) * t).exp();
+        ((slow + quick) * 0.5, (slow - quick) * 0.5 / d)
+    };
+    SpringStep {
+        yy: (c + z * w * s) as f32,
+        yv: s as f32,
+        vy: (-w * w * s) as f32,
+        vv: (c - z * w * s) as f32,
+        omega: w as f32,
+    }
 }
 
 defaults! {
@@ -43,7 +67,40 @@ defaults! {
 
 /// A cubic Bezier from (0, 0) to (1, 1) as in CSS, at `s` of its time. The slope stays under 100 where it's vertical.
 pub(crate) fn bezier_at(x1: f32, y1: f32, x2: f32, y2: f32, s: f32) -> CurveAt {
-    todo!()
+    if s <= 0.0 {
+        return CurveAt::DEFAULT;
+    }
+    if s >= 1.0 {
+        return CurveAt { at: 1.0, slope: 0.0 };
+    }
+    let goal = f64::from(s);
+    let cx = 3.0 * f64::from(x1).clamp(0.0, 1.0);
+    let bx = 3.0 * f64::from(x2).clamp(0.0, 1.0) - 2.0 * cx;
+    let ax = 1.0 - cx - bx;
+    // x only grows with u, so Newton's steps stay between the bounds or give way to halving
+    let mut low = 0.0;
+    let mut high = 1.0;
+    let mut u = goal;
+    for _ in 0..40 {
+        let off = ((ax * u + bx) * u + cx) * u - goal;
+        if off.abs() < 1.0e-9 {
+            break;
+        }
+        if off > 0.0 {
+            high = u;
+        } else {
+            low = u;
+        }
+        let steep = (3.0 * ax * u + 2.0 * bx) * u + cx;
+        let next = if steep.abs() > 1.0e-9 { u - off / steep } else { -1.0 };
+        u = if next > low && next < high { next } else { (low + high) * 0.5 };
+    }
+    let cy = 3.0 * f64::from(y1);
+    let by = 3.0 * f64::from(y2) - 2.0 * cy;
+    let ay = 1.0 - cy - by;
+    let dx = (3.0 * ax * u + 2.0 * bx) * u + cx;
+    let dy = (3.0 * ay * u + 2.0 * by) * u + cy;
+    CurveAt { at: (((ay * u + by) * u + cy) * u) as f32, slope: (dy / dx.max(1.0e-9)).clamp(-100.0, 100.0) as f32 }
 }
 
 /// A curve as a mix: `value = from + way*at + push*secs*rush` and
@@ -59,23 +116,91 @@ pub(crate) struct EaseStep {
 /// `cut` is for a curve that takes over from another motion. It then starts flat, so the speed at the start is
 /// `push` alone, and `rush` (a cubic that starts with slope 1 and ends flat at 0) lets that speed run out.
 pub(crate) fn ease_step(curve: CurveAt, s: f32, cut: bool) -> EaseStep {
-    todo!()
+    if !cut || s >= 1.0 {
+        return EaseStep { at: curve.at, slope: curve.slope, rush: 0.0, rush_slope: 0.0 };
+    }
+    let left = 1.0 - s;
+    let lead = 1.0 - left * left * left;
+    EaseStep {
+        at: curve.at * lead,
+        slope: curve.slope * lead + curve.at * 3.0 * left * left,
+        rush: s * left * left,
+        rush_slope: left * (1.0 - 3.0 * s),
+    }
 }
 
 /// The cube root of a number that isn't negative, within a few units of the last place. Three of these for each color
 /// that moves in each frame are worth being quick: a guess from the exponent, then two of Halley's steps.
 #[inline]
 pub(crate) fn quick_cbrt(x: f32) -> f32 {
-    todo!()
+    if x < 1.0e-30 {
+        return 0.0;
+    }
+    let y = f32::from_bits(x.to_bits() / 3 + 0x2a51_19f2);
+    let c = y * y * y;
+    let y = y * (c + x + x) / (c + c + x);
+    let c = y * y * y;
+    y * (c + x + x) / (c + c + x)
+}
+
+#[inline]
+fn srgb_encode(x: f32) -> f32 {
+    let a = x.abs();
+    if a <= 0.0031308 {
+        return x * 12.92;
+    }
+    // x^(1/2.4) from the cube root, as x^(1/3) * x^(1/12)
+    let root = quick_cbrt(a);
+    let y = 1.055 * root * root.sqrt().sqrt() - 0.055;
+    if x < 0.0 { -y } else { y }
+}
+
+fn srgb_decode(x: f32) -> f32 {
+    srgb_to_linear(x.abs()).copysign(x)
 }
 
 /// The space colors move in: OKLab, times alpha. So a color fades in as itself instead of coming out of black, and
 /// halfway between two colors looks halfway.
 pub(crate) fn to_moving(c: Color) -> [f32; 4] {
-    todo!()
+    if c.a == 0.0 {
+        return [0.0; 4];
+    }
+    let r = srgb_decode(c.r);
+    let g = srgb_decode(c.g);
+    let b = srgb_decode(c.b);
+    let l = quick_cbrt((0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b).max(0.0));
+    let m = quick_cbrt((0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b).max(0.0));
+    let s = quick_cbrt((0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b).max(0.0));
+    [
+        (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s) * c.a,
+        (1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * c.a,
+        (0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s) * c.a,
+        c.a,
+    ]
 }
 
 /// Back to a [`Color`]. One that's all but gone looks like `gone`, there's nothing left to divide by.
 pub(crate) fn from_moving(p: [f32; 4], gone: Color) -> Color {
-    todo!()
+    if p[3].abs() < 0.0005 {
+        return Color { a: p[3], ..gone };
+    }
+    let k = 1.0 / p[3];
+    let x = p[0] * k;
+    let y = p[1] * k;
+    let z = p[2] * k;
+    let l = x + 0.3963377774 * y + 0.2158037573 * z;
+    let m = x - 0.1055613458 * y - 0.0638541728 * z;
+    let s = x - 0.0894841775 * y - 1.2914855480 * z;
+    let l = l * l * l;
+    let m = m * m * m;
+    let s = s * s * s;
+    Color {
+        r: srgb_encode(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+        g: srgb_encode(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+        b: srgb_encode(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+        a: p[3],
+    }
 }
+
+#[cfg(test)]
+mod tests;

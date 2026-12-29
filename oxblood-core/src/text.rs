@@ -1,5 +1,5 @@
 //! Text between the platform's shaping and painting: which style a text has, and the cache of shaped and wrapped texts.
-//! Breaking lines is in `text_wrap.blood`, positions of glyphs and carets in `text_lines.blood`.
+//! Breaking lines is in `text/wrap.rs`, positions of glyphs and carets in `text/lines.rs`.
 
 mod lines;
 mod wrap;
@@ -7,7 +7,7 @@ mod wrap;
 use crate::*;
 
 pub use lines::*;
-pub use wrap::*;
+pub(crate) use wrap::*;
 
 /// Shaped and wrapped texts, kept from frame to frame, and the buffers of [`layout`].
 #[derive(Clone, Debug)]
@@ -37,7 +37,29 @@ pub struct Texts {
 
 impl Texts {
     pub fn new() -> Texts {
-        todo!()
+        Texts {
+            paras: Vec::new(),
+            looks: Vec::new(),
+            look_of: Vec::new(),
+            index: IdMap::default(),
+            free: Vec::new(),
+            memo: Vec::new(),
+            tick: 2,
+            boxes: Vec::new(),
+            flex: Vec::new(),
+            grid: GridWork::DEFAULT,
+            roots: Vec::new(),
+            baselines: false,
+            scrollers: Vec::new(),
+            sides: Vec::new(),
+            old_sides: Vec::new(),
+        }
+    }
+}
+
+impl Default for Texts {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -77,7 +99,7 @@ impl TextLook {
 }
 
 /// What the lines of a [`Para`] depend on besides its text.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ParaFit {
     /// Infinite when nothing depends on it
     pub(crate) w: f32,
@@ -126,7 +148,7 @@ defaults! {
         pub(crate) next_same: u32 = NIL,
         /// The last layout that used it
         pub(crate) used: u64 = 0,
-        pub(crate) fit: ParaFit = ParaFit { w: - 1.0, lines: 0, nowrap: false, align: Align::Start },
+        pub(crate) fit: ParaFit = ParaFit { w: -1.0, lines: 0, nowrap: false, align: Align::Start },
     }
 }
 
@@ -149,12 +171,6 @@ pub struct ParaLine {
     pub rtl: bool,
 }
 
-impl ParaLine {
-    pub fn new(start: u32, end: u32, y: f32, base: f32, h: f32, x: f32, w: f32) -> Self {
-        Self { start, end, y, base, h, x, w, tail: 0, dots: false, rtl: false }
-    }
-}
-
 /// Something that stays on one line, and the spaces after it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TextWord {
@@ -167,12 +183,6 @@ pub(crate) struct TextWord {
     pub(crate) hard: bool,
 }
 
-impl TextWord {
-    pub(crate) fn new(start: u32, end: u32, next: u32, w: f32, gap: f32) -> Self {
-        Self { start, end, next, w, gap, hard: false }
-    }
-}
-
 /// The direction of the text up to a newline.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TextWay {
@@ -180,77 +190,216 @@ pub(crate) struct TextWay {
     pub(crate) rtl: bool,
 }
 
-/// A part of a text that's shaped in a style of its own.
+/// A part of a text that's shaped in a style of its own. It starts where the one before ends.
 #[derive(Clone, Debug)]
 pub(crate) struct TextPart {
-    pub(crate) from: u32,
     pub(crate) to: u32,
     pub(crate) spec: TextSpec,
 }
 
+#[inline]
+fn stir(h: u64, x: u64) -> u64 {
+    let a = (h ^ x).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    a ^ (a >> 32)
+}
+
 /// 8 bytes at a time.
 pub(crate) fn hash_text(bytes: &[u8], seed: u64) -> u64 {
-    todo!()
+    let (words, rest) = bytes.as_chunks();
+    let h = words.iter().fold(stir(seed, bytes.len() as u64), |h, word| stir(h, u64::from_le_bytes(*word)));
+    stir(h, rest.iter().fold(0, |all, byte| (all << 8) | u64::from(*byte)))
 }
 
 pub(crate) fn weight_number(w: Weight, inherited: u32) -> u32 {
-    todo!()
+    match w {
+        Weight::Theme => inherited,
+        Weight::Light => 300,
+        Weight::Regular => 400,
+        Weight::Medium => 500,
+        Weight::Semibold => 600,
+        Weight::Bold => 700,
+        Weight::Exact(n) => n,
+    }
 }
 
 impl TextLook {
     /// With its `key`. `nodes` has the fonts and features, `usual` is [`Ui::font`].
     pub(crate) fn keyed(self, nodes: &[Node], usual: &str) -> TextLook {
-        todo!()
+        let mut h = stir(self.size.to_bits().into(), u64::from(self.weight) * 2 + u64::from(self.italic));
+        h = stir(h, self.line_height.to_bits().into());
+        h = stir(h, self.spacing.to_bits().into());
+        if self.font_node != NIL {
+            h = hash_text(nodes[self.font_node as usize].style.font.as_bytes(), h);
+        } else if !usual.is_empty() {
+            h = hash_text(usual.as_bytes(), h);
+        }
+        if self.features_node != NIL {
+            h = hash_text(nodes[self.features_node as usize].style.features.as_bytes(), h.wrapping_add(1));
+        }
+        TextLook { key: h, ..self }
+    }
+
+    pub(crate) fn spec(self, nodes: &[Node], usual: &str) -> TextSpec {
+        TextSpec {
+            font: if self.font_node == NIL { usual.into() } else { nodes[self.font_node as usize].style.font.clone() },
+            size: self.size,
+            weight: self.weight,
+            italic: self.italic,
+            features: if self.features_node == NIL {
+                Str::EMPTY
+            } else {
+                nodes[self.features_node as usize].style.features.clone()
+            },
+        }
     }
 }
 
 pub(crate) fn theme_look(t: Theme, usual: &str) -> TextLook {
-    todo!()
+    TextLook { spacing: t.spacing, line_height: t.line_height, ..TextLook::new(t.size, t.text) }.keyed(&[], usual)
 }
 
 /// The look of node `n`, whose parent has `above`, or nothing when it's the same. `theme` is [`theme_look`].
 pub(crate) fn own_look(
     s: &Style,
-    above: TextLook,
+    mut above: TextLook,
     theme: TextLook,
     n: u32,
     nodes: &[Node],
     usual: &str,
 ) -> Option<TextLook> {
-    todo!()
+    let font = !s.font.is_empty();
+    let features = !s.features.is_empty();
+    // What floats isn't part of the text it hangs on, so a tooltip of a bold button isn't bold
+    let anew = s.place.floats()
+        && (above.weight != theme.weight
+            || above.italic
+            || above.spacing != theme.spacing
+            || or_else(above.line_height, 0.0) != or_else(theme.line_height, 0.0));
+    if anew {
+        above.weight = theme.weight;
+        above.italic = false;
+        above.line_height = theme.line_height;
+        above.spacing = theme.spacing;
+    }
+    if !(anew
+        || is_set(s.size)
+        || s.weight != Weight::Theme
+        || s.italic
+        || font
+        || features
+        || is_set(s.line_height)
+        || is_set(s.spacing)
+        || s.fg.is_set())
+    {
+        return None;
+    }
+    let look = TextLook {
+        size: or_else(s.size, above.size),
+        weight: weight_number(s.weight, above.weight),
+        italic: s.italic || above.italic,
+        line_height: or_else(s.line_height, above.line_height),
+        spacing: or_else(s.spacing, above.spacing),
+        fg: s.fg.or_else(above.fg),
+        font_node: if font { n } else { above.font_node },
+        features_node: if features { n } else { above.features_node },
+        key: 0,
+    };
+    Some(look.keyed(nodes, usual))
 }
 
-impl TextLook {
-    pub(crate) fn spec(self, nodes: &[Node], usual: &str) -> TextSpec {
-        todo!()
+impl Span {
+    /// Whether it changes which glyphs come out, and not just how they're painted.
+    fn reshapes(&self) -> bool {
+        is_set(self.size)
+            || self.weight != Weight::Theme
+            || self.italic
+            || !self.font.is_empty()
+            || !self.features.is_empty()
     }
 }
 
 /// The key of a node's text: the one of its look, with what its spans change about shaping.
 pub(crate) fn spans_key(spans: &[Span], n: &Node, key: u64) -> u64 {
-    todo!()
+    let mut h = key;
+    for s in spans[n.spans_from as usize..n.spans_to as usize].iter().filter(|s| s.reshapes()) {
+        h = stir(h, (u64::from(s.from - n.text_from) << 32) | u64::from(s.to - n.text_from));
+        let weight = u64::from(weight_number(s.weight, 0)) * 2 + u64::from(s.italic);
+        h = stir(h, (u64::from(s.size.to_bits()) << 32) | weight);
+        h = hash_text(s.features.as_bytes(), hash_text(s.font.as_bytes(), h));
+    }
+    h
 }
 
 /// The parts of a node's text that are shaped on their own, none when there's just one style.
 pub(crate) fn text_parts(spans: &[Span], n: &Node, base: &TextSpec) -> Vec<TextPart> {
-    todo!()
+    let spans = &spans[n.spans_from as usize..n.spans_to as usize];
+    if !spans.iter().any(Span::reshapes) {
+        return Vec::new();
+    }
+    let mut parts: Vec<TextPart> = Vec::new();
+    for s in spans {
+        let mut spec = base.clone();
+        if s.reshapes() {
+            spec.size = or_else(s.size, base.size);
+            spec.weight = weight_number(s.weight, base.weight);
+            spec.italic = s.italic || base.italic;
+            if !s.font.is_empty() {
+                spec.font = s.font.clone();
+            }
+            if !s.features.is_empty() {
+                spec.features = s.features.clone();
+            }
+        }
+        match parts.last_mut() {
+            // Spans that differ in color only are one part, so ligatures and kerning go on
+            Some(last) if same_spec(&last.spec, &spec) => last.to = s.to - n.text_from,
+            _ if s.to > s.from => parts.push(TextPart { to: s.to - n.text_from, spec }),
+            _ => {}
+        }
+    }
+    parts
+}
+
+fn same_spec(a: &TextSpec, b: &TextSpec) -> bool {
+    a.size == b.size && a.weight == b.weight && a.italic == b.italic && a.font == b.font && a.features == b.features
 }
 
 impl Ui {
     /// The index in [`Ui::spans`] of what has byte `at` of the text of a node, such as [`PlacedGlyph::cluster`], or [`NIL`].
     pub fn span_at(&self, node: u32, at: u32) -> u32 {
-        todo!()
+        let n = &self.nodes[node as usize];
+        let spans = &self.spans[n.spans_from as usize..n.spans_to as usize];
+        let byte = n.text_from + at;
+        let i = spans.partition_point(|s| s.to <= byte);
+        if spans.get(i).is_some_and(|s| s.from <= byte) { n.spans_from + i as u32 } else { NIL }
     }
 
     /// The text style of a node after layout, with everything it inherits.
     pub fn text_look(&self, node: u32) -> TextLook {
-        todo!()
+        self.texts.looks[self.texts.look_of[node as usize] as usize]
     }
 }
 
 /// The para of `text`, or [`NIL`] when it has to be made. `kept` remembers it, so a text that didn't change isn't hashed.
-pub(crate) fn find_para(texts: &mut Texts, text: &str, look: usize, kept: u32) -> u32 {
-    todo!()
+pub(crate) fn find_para(texts: &mut Texts, text: &str, look: u64, kept: u32) -> u32 {
+    let kept = kept as usize;
+    if texts.memo.len() <= kept {
+        texts.memo.resize(kept + 1, NIL);
+    }
+    let last = texts.memo[kept];
+    if last != NIL && texts.paras[last as usize].is(text, look) {
+        return last;
+    }
+    let mut at = texts.first_with(hash_text(text.as_bytes(), look));
+    while at != NIL {
+        let p = &texts.paras[at as usize];
+        if p.is(text, look) {
+            texts.memo[kept] = at;
+            return at;
+        }
+        at = p.next_same;
+    }
+    NIL
 }
 
 /// Shapes a text that [`find_para`] didn't find.
@@ -264,42 +413,150 @@ pub(crate) fn make_para(
     parts: &[TextPart],
     kept: u32,
 ) -> u32 {
-    todo!()
-}
-
-impl Texts {
-    pub(crate) fn add(&mut self, p: Para) -> u32 {
-        todo!()
-    }
+    let mut p = Para {
+        text: text.into(),
+        key: hash_text(text.as_bytes(), key),
+        look: key,
+        used: texts.tick - 1,
+        spec,
+        line_height: look.line_height,
+        spacing: look.spacing,
+        ..Para::DEFAULT
+    };
+    shape_para(fonts, &mut p, parts);
+    let at = texts.add(p);
+    texts.memo[kept as usize] = at;
+    at
 }
 
 /// Wraps the text of para `at` as `wanted` says. When another node uses it otherwise in this layout, it's copied.
 pub(crate) fn fit_para(fonts: &dyn Fonts, texts: &mut Texts, at: u32, wanted: ParaFit, kept: u32) -> u32 {
-    todo!()
-}
-
-impl ParaFit {
-    #[inline]
-    pub(crate) fn same(self, b: ParaFit) -> bool {
-        todo!()
+    let p = &texts.paras[at as usize];
+    let fit = p.simpler(wanted);
+    let mut found = at;
+    if p.used == texts.tick && p.fit != fit {
+        // One that fits already, or one that's free
+        found = NIL;
+        let mut spare = NIL;
+        let mut i = texts.first_with(p.key);
+        while i != NIL {
+            let other = &texts.paras[i as usize];
+            if other.is(&p.text, p.look) {
+                if other.fit == fit {
+                    found = i;
+                    break;
+                }
+                if other.used != texts.tick {
+                    spare = i;
+                }
+            }
+            i = other.next_same;
+        }
+        if found == NIL {
+            found = spare;
+        }
+        if found == NIL {
+            let copy = p.clone();
+            found = texts.add(copy);
+        }
     }
+    let p = &mut texts.paras[found as usize];
+    if p.fit != fit {
+        wrap_para(fonts, p, fit);
+    }
+    p.used = texts.tick;
+    texts.memo[kept as usize] = found;
+    found
 }
 
 impl Para {
+    /// Whether it's `text` in the style `look`.
+    #[inline]
+    fn is(&self, text: &str, look: u64) -> bool {
+        self.look == look && self.text.as_str() == text
+    }
+
     /// The same for every width when the text needs no wrapping, so texts that stay on their line are never wrapped again.
-    pub(crate) fn simpler(&self, fit: ParaFit) -> ParaFit {
-        todo!()
+    fn simpler(&self, fit: ParaFit) -> ParaFit {
+        if self.natural_w > fit.w + WRAP_SLACK {
+            return fit;
+        }
+        let left = matches!(fit.align, Align::Start | Align::Stretch) && !self.bidi;
+        ParaFit {
+            w: if left { f32::INFINITY } else { fit.w },
+            lines: if self.hard_lines <= fit.lines { 0 } else { fit.lines },
+            nowrap: false,
+            align: if left { Align::Start } else { fit.align },
+        }
     }
 }
 
 impl Texts {
+    /// The first para with a hash, or [`NIL`].
+    fn first_with(&self, key: u64) -> u32 {
+        self.index.get(&key).copied().unwrap_or(NIL)
+    }
+
+    fn add(&mut self, mut p: Para) -> u32 {
+        let key = p.key;
+        p.next_same = self.first_with(key);
+        let at = if let Some(slot) = self.free.pop() {
+            self.paras[slot as usize] = p;
+            slot
+        } else {
+            self.paras.push(p);
+            (self.paras.len() - 1) as u32
+        };
+        self.index.insert(key, at);
+        at
+    }
+
     /// Keeps a para for the next layout that no node of the tree uses, for nodes that play their `exit`.
     pub fn hold(&mut self, para: u32) {
-        todo!()
+        if para != NIL {
+            self.paras[para as usize].used = self.tick;
+        }
     }
 
     /// Drops texts that weren't used for a while. Looks at all of them only now and then.
     pub(crate) fn sweep(&mut self) {
-        todo!()
+        self.tick += 1;
+        if !self.tick.is_multiple_of(32) {
+            return;
+        }
+        for p in 0..self.paras.len() {
+            let used = self.paras[p].used;
+            if used == 0 || used + PARA_LIFE >= self.tick {
+                continue;
+            }
+            self.unlink(p as u32);
+            self.paras[p] = Para::DEFAULT;
+            self.free.push(p as u32);
+        }
+    }
+
+    /// Takes a para out of the ones with its hash.
+    fn unlink(&mut self, p: u32) {
+        let Para { key, next_same: next, .. } = self.paras[p as usize];
+        let mut at = self.first_with(key);
+        if at == p {
+            if next == NIL {
+                self.index.remove(&key);
+            } else {
+                self.index.insert(key, next);
+            }
+            return;
+        }
+        while at != NIL {
+            let other = &mut self.paras[at as usize];
+            if other.next_same == p {
+                other.next_same = next;
+                return;
+            }
+            at = other.next_same;
+        }
     }
 }
+
+#[cfg(test)]
+mod tests;

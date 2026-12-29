@@ -219,7 +219,7 @@ pub enum Question {
     },
 }
 
-/// `FileKind { name: "Pictures", endings: ["png", "jpg"] }`
+/// Files to choose from: "Pictures" with the endings "png" and "jpg".
 #[derive(Clone, Debug)]
 pub struct FileKind {
     pub name: String,
@@ -242,7 +242,7 @@ pub enum Request {
     /// Answered with [`Event::Paste`]
     Paste,
     Cursor(Cursor),
-    /// Where the caret is, for the input method's window. `.None` when no text field has focus.
+    /// Where the caret is, for the input method's window. `None` when no text field has focus.
     Ime(Option<Rect>),
     OpenUrl(String),
     Title(String),

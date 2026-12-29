@@ -1,5 +1,5 @@
-//! How a node is laid out, looks and moves. One flat struct, so any element takes any of it as labeled arguments:
-//! `ui.row(gap: 8.0, pad: 12.0, bg: t.panel, radius: 8.0, hover: .{ bg: t.panel_hot }) { ui => .. }`
+//! How a node is laid out, looks and moves. One flat struct, so any element takes any of it:
+//! `ui.row(style().gap(8.0).pad(12.0).bg(t.panel).radius(8.0).hover(look().bg(t.panel_hot)), |ui| ..)`
 
 use crate::*;
 
@@ -8,12 +8,18 @@ use crate::*;
 pub enum Len {
     /// As big as what's inside
     Fit,
-    /// A share of the space that's left, the same as `.Share(1.0)`
+    /// A share of the space that's left, the same as `Len::Share(1.0)`
     Fill,
     Share(f32),
     Px(f32),
     /// A part of the parent, 0 to 1
     Part(f32),
+}
+
+impl Arg<Len> for f32 {
+    fn arg(self) -> Len {
+        Len::Px(self)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -222,6 +228,14 @@ pub enum Role {
     Toolbar,
 }
 
+impl Role {
+    /// The kind for [`id_nth`] of nodes without a key.
+    pub const fn hash(self) -> u64 {
+        // FNV-1a over its one byte
+        (0xcbf2_9ce4_8422_2325 ^ self as u64).wrapping_mul(0x0000_0100_0000_01b3)
+    }
+}
+
 /// What something means, for widgets to choose colors by. `Quiet` has no background until the pointer is on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -267,13 +281,13 @@ options! {
         pub justify: Justify = Justify::Start,
         /// Overrides the parent's `align` for this one
         pub self_align: Option<Align> = None,
-        /// With `align: .Baseline` around its parent, that one stands on the first line in here instead of its first of all.
+        /// With `Align::Baseline` around its parent, that one stands on the first line in here instead of its first of all.
         /// Fields do it, so a button beside one with a title is level with what's typed.
         pub baseline: bool = false,
         pub wrap: bool = false,
         pub cols: u32 = 0,
         pub col_min: f32 = UNSET,
-        /// A width for each column of a grid, instead of `cols`: `.Fit` is as wide as its widest cell, the rest as in a row
+        /// A width for each column of a grid, instead of `cols`: `Len::Fit` is as wide as its widest cell, the rest as in a row
         pub columns: Vec<Len> = Vec::new(),
         /// How many columns and rows of a grid this one covers
         pub span: u32 = 1,
@@ -327,7 +341,7 @@ options! {
         /// Fades out this far from each side, together with everything inside. As one, unless something in it has a `backdrop`
         /// or reads what's behind it.
         pub fade: Edges = Edges::DEFAULT,
-        /// The ends of what scrolls fade out this far where there's more to see, and only there: `ui.scroll(fade_ends: 18.0)`
+        /// The ends of what scrolls fade out this far where there's more to see, and only there: `fade_ends(18.0)`
         pub fade_ends: f32 = 0.0,
         /// Its alpha is multiplied with everything inside
         pub mask: Gradient = Gradient::DEFAULT,
@@ -390,18 +404,51 @@ options! {
 impl Style {
     /// The inner margins after `pad_l` over `pad_x` over `pad`.
     pub fn padding(&self) -> Edges {
-        todo!()
+        let x = or_else(self.pad_x, self.pad);
+        let y = or_else(self.pad_y, self.pad);
+        Edges {
+            l: or_else(self.pad_l, x),
+            t: or_else(self.pad_t, y),
+            r: or_else(self.pad_r, x),
+            b: or_else(self.pad_b, y),
+        }
     }
 
     pub fn look(&self) -> Look {
-        todo!()
+        Look {
+            bg: self.bg,
+            fg: self.fg,
+            border_color: self.border_color,
+            border: self.border,
+            radius: self.radius,
+            opacity: self.opacity,
+            scale: self.scale,
+            rotate: self.rotate,
+            x: self.x,
+            y: self.y,
+            blur: self.blur,
+            shadow: self.shadow,
+        }
     }
 }
 
 impl Look {
     /// `over` where it says something, `base` elsewhere.
     pub fn under(self, over: Look) -> Look {
-        todo!()
+        Look {
+            bg: over.bg.or_else(self.bg),
+            fg: over.fg.or_else(self.fg),
+            border_color: over.border_color.or_else(self.border_color),
+            border: or_else(over.border, self.border),
+            radius: or_else(over.radius, self.radius),
+            opacity: or_else(over.opacity, self.opacity),
+            scale: or_else(over.scale, self.scale),
+            rotate: or_else(over.rotate, self.rotate),
+            x: or_else(over.x, self.x),
+            y: or_else(over.y, self.y),
+            blur: or_else(over.blur, self.blur),
+            shadow: if over.shadow.color.is_set() { over.shadow } else { self.shadow },
+        }
     }
 }
 

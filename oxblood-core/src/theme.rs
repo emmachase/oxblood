@@ -31,28 +31,48 @@ defaults! {
         /// How blurred what's behind menus, popovers, dialogs and toasts is, when `panel` lets it shine through
         pub panel_blur: f32 = 24.0,
         /// Position and size
-        pub layout_motion: Motion = Motion::Spring { response : 0.35 , bounce : 0.0 },
+        pub layout_motion: Motion = Motion::Spring { response: 0.35, bounce: 0.0 },
         /// Everything else
-        pub motion: Motion = Motion::Spring { response : 0.18 , bounce : 0.0 },
+        pub motion: Motion = Motion::Spring { response: 0.18, bounce: 0.0 },
     }
 }
 
 impl Theme {
     pub fn dark() -> Theme {
-        todo!()
+        Theme::DEFAULT
     }
 
     pub fn light() -> Theme {
-        todo!()
+        Theme {
+            bg: rgb(0xfaf6f7),
+            panel: rgb(0xffffff),
+            raised: rgb(0xf3ecee),
+            hover: rgb(0xe9dfe2),
+            line: rgb(0xdccfd3),
+            text: rgb(0x231a1d),
+            muted: rgb(0x75646a),
+            accent: rgb(0xb5152f),
+            danger: rgb(0xc62828),
+            good: rgb(0x1f7a4d),
+            ring: rgb(0xd11f3a),
+            shade: rgba(0x20101660),
+            ..Theme::DEFAULT
+        }
     }
 
     /// Its colors made around another accent, with text on it that can be read.
     pub fn with_accent(self, accent: Color) -> Theme {
-        todo!()
+        let k = accent.to_oklch();
+        Theme { accent, accent_text: accent.readable(), ring: oklch(0.75, k.c.min(0.12), k.h), ..self }
     }
 
     /// The color a tone stands for, for text and borders on the background.
     pub fn of(self, tone: Tone) -> Color {
-        todo!()
+        match tone {
+            Tone::Accent => self.accent,
+            Tone::Danger => self.danger,
+            Tone::Good => self.good,
+            Tone::Plain | Tone::Quiet => self.text,
+        }
     }
 }

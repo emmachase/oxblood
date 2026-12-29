@@ -152,3 +152,6 @@ impl Fonts for MonoFonts {
         Vec::new()
     }
 }
+
+#[cfg(test)]
+mod tests;
