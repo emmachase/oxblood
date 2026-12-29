@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use oxblood_core::{Cursor, Event, Rect, is_web_address};
 
-use super::api::{app, array_of, bounds_of, defaults, has, set_pointer_in, workspace};
+use super::api::{app, array_of, bounds_of, defaults, has, kCFRunLoopCommonModes, set_pointer_in, workspace};
 use super::dialogs::{add_item, file_url};
 use super::frame::{Area, BOTTOM, Limits, Part, RIGHT, pulled};
 use super::process::seconds;
@@ -339,8 +339,7 @@ fn listen(window: &Id, view: &Id) -> Option<Id> {
         let link = msg!(view, c"displayLinkWithTarget:selector:", fn(Obj, Sel) -> Obj, view, tick);
         msg!(link, c"setPaused:", fn(bool), true);
         let run_loop = msg!(class(c"NSRunLoop"), c"currentRunLoop", fn() -> Obj);
-        let mode = NsString::new("kCFRunLoopCommonModes");
-        msg!(link, c"addToRunLoop:forMode:", fn(Obj, Obj), run_loop, mode.obj());
+        msg!(link, c"addToRunLoop:forMode:", fn(Obj, Obj), run_loop, kCFRunLoopCommonModes);
         Id::keep(link)
     }
 }

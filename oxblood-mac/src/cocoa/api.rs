@@ -23,6 +23,13 @@ unsafe extern "C" {}
 #[link(name = "QuartzCore", kind = "framework")]
 unsafe extern "C" {}
 
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    pub safe static kCFRunLoopDefaultMode: Obj;
+    /// Run loops recognize it by its address. Another string with the same letters is a mode of its own that never runs.
+    pub safe static kCFRunLoopCommonModes: Obj;
+}
+
 /// NSRange
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(C)]

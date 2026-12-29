@@ -2,14 +2,14 @@
 //! what else AppKit follows the mouse for, have a loop of their own inside of that, and the app stands still meanwhile.
 
 use super::Window;
-use super::api::{app, bounds_of};
+use super::api::{app, bounds_of, kCFRunLoopDefaultMode};
 use super::frame::{edge_at, pulled};
 use super::keys::mods_of;
 use super::process::seconds;
 use super::state::{Pull, Shared, shared_of};
 use super::view::{APP_DEFINED, KEY_UP, LEFT_DOWN, LEFT_DRAGGED, LEFT_UP, flags_of, refresh, settle};
 use crate::geometry::{Bounds, Pair};
-use crate::objc::{NsString, Obj, Pool, Receiver, class, msg};
+use crate::objc::{Obj, Pool, Receiver, class, msg};
 
 /// The subtype of our own events, which end waiting. Their `data1` is a [`Why`].
 const OURS: i16 = 21351;
@@ -73,7 +73,6 @@ pub fn pump(secs: f64) -> Option<Why> {
     let _pool = Pool::open();
     let dates = class(c"NSDate");
     let application = app();
-    let mode = NsString::new("kCFRunLoopDefaultMode");
     let mut why = None;
     // SAFETY: the types are those of NSDate, NSApplication and NSEvent. What they return lives as long as the pool.
     unsafe {
@@ -90,7 +89,7 @@ pub fn pump(secs: f64) -> Option<Why> {
                 fn(u64, Obj, Obj, bool) -> Obj,
                 u64::MAX,
                 until,
-                mode.obj(),
+                kCFRunLoopDefaultMode,
                 true
             );
             if event.is_nil() {
