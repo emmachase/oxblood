@@ -6,24 +6,22 @@ use oxblood::{
 };
 
 use crate::{
-    drawing::{PHOTO_H, PHOTO_W},
     panel,
-    shaders::{FOIL, Foil, HEAT, Heat, LENS, LIQUID, Lens, Liquid, PRESS, Press},
+    shaders::{CELLS, Cells, FOIL, Foil, HEAT, Heat, LENS, LIQUID, Lens, Liquid},
     wide_panel,
 };
 
 pub struct Shading {
     liquid: ShaderId,
     foil: ShaderId,
-    press: ShaderId,
+    cells: ShaderId,
     heat: ShaderId,
     lens: ShaderId,
     photo: ImageId,
-    /// Row by row from the top, see [`pulse`]
-    pulse: Vec<f32>,
+    /// Row by row from the top, see [`land`]
+    land: Vec<f32>,
     filled: f32,
-    split: f32,
-    how: usize,
+    focus: f32,
     lines: f32,
     soft: bool,
     zoom: f32,
@@ -34,44 +32,53 @@ impl Shading {
         Self {
             liquid: win.add_shader(&LIQUID),
             foil: win.add_shader(&FOIL),
-            press: win.add_shader(&PRESS),
+            cells: win.add_shader(&CELLS),
             heat: win.add_shader(&HEAT),
             lens: win.add_shader(&LENS),
             photo,
-            pulse: pulse(),
+            land: land(),
             filled: 0.6,
-            split: 0.45,
-            how: 0,
-            lines: 8.0,
+            focus: 5.5,
+            lines: 16.0,
             soft: true,
             zoom: 1.8,
         }
     }
 }
 
-const PULSE_W: u32 = 48;
-const PULSE_H: u32 = 16;
+const LAND_W: u32 = 44;
+const LAND_H: u32 = 20;
 
-/// When each beat is, how strong and how wide.
-const BEATS: [(f32, f32, f32); 6] =
-    [(6.0, 0.9, 2.2), (11.0, 0.5, 3.0), (22.0, 1.0, 2.4), (27.0, 0.6, 3.2), (38.0, 0.85, 2.2), (43.0, 0.45, 3.0)];
+/// Where it's warm: the middle, how far across and down it reaches, how it's turned, and how warm.
+const WARM: [(f32, f32, f32, f32, f32, f32); 9] = [
+    (9.0, 12.5, 6.5, 3.4, -0.5, 0.74),
+    (14.0, 7.0, 3.0, 2.2, 0.4, 0.46),
+    (3.0, 4.0, 4.0, 2.6, 0.9, 0.26),
+    (29.0, 7.5, 7.0, 3.6, 0.35, 0.86),
+    (33.5, 9.0, 2.6, 2.0, 0.0, 0.34),
+    (23.0, 15.5, 5.0, 2.2, -0.2, 0.42),
+    (40.0, 16.0, 4.6, 3.0, -0.7, 0.55),
+    (41.0, 3.0, 3.4, 2.4, 0.5, 0.30),
+    (18.5, 1.5, 4.5, 1.8, 0.1, 0.24),
+];
 
-/// Numbers for the heat map: beats that fade towards the higher tones.
-fn pulse() -> Vec<f32> {
-    let mut out = Vec::with_capacity((PULSE_W * PULSE_H) as usize);
-    for y in 0..PULSE_H {
-        for x in 0..PULSE_W {
-            let tone = (PULSE_H - 1 - y) as f32 / PULSE_H as f32;
-            let mut v = 0.06;
-            for (at, high, wide) in BEATS {
-                let away = (x as f32 - at - 3.0 * tone) / wide;
-                v += high * (-away * away - tone * tone * 5.0).exp();
-            }
-            v += 0.015 * (x as f32 * 1.7 + y as f32 * 2.3).sin();
-            out.push(v.clamp(0.0, 1.0));
-        }
-    }
-    out
+/// Numbers for the heat map: warm places that run into each other.
+fn land() -> Vec<f32> {
+    let warmth = |x: f32, y: f32| {
+        let sum: f32 = WARM
+            .iter()
+            .map(|&(at_x, at_y, w, h, turn, high)| {
+                let (sin, cos) = turn.sin_cos();
+                let (dx, dy) = (x - at_x, y - at_y);
+                let (along, across) = ((dx * cos + dy * sin) / w, (dy * cos - dx * sin) / h);
+                high * (-along * along - across * across).exp()
+            })
+            .sum();
+        // Uneven ground, so that no line is an ellipse
+        let ground = (x * 0.55 + (y * 0.6).sin() * 1.3).sin() * (y * 0.7 - (x * 0.35).cos()).cos();
+        (0.05 + sum + ground * 0.045).clamp(0.0, 1.0)
+    };
+    (0..LAND_H).flat_map(|y| (0..LAND_W).map(move |x| (x as f32, y as f32))).map(|(x, y)| warmth(x, y)).collect()
 }
 
 fn four(c: Color) -> [f32; 4] {
@@ -81,14 +88,14 @@ fn four(c: Color) -> [f32; 4] {
 pub fn page(s: &mut Shading, ui: &mut Ui) {
     let t = ui.theme;
     ui.grid(style().cols(2).gap(24.0), |ui| {
+        wide_panel(ui, "A scene in a box", 2, |ui| vessel(s, ui));
         panel(ui, "A gauge that's alive", |ui| gauge(s, ui));
         panel(ui, "Foil under the pointer", |ui| {
             ui.row(style().w(Len::Fill).h(200.0).center(), |ui| foil_card(s, ui));
             ui.text("Move the pointer over the card", style().fg(t.muted).size(12.0));
         });
-        panel(ui, "A picture in print", |ui| print(s, ui));
         panel(ui, "A heat map", |ui| heat_map(s, ui));
-        wide_panel(ui, "A lens over anything", 2, |ui| lens_over(s, ui));
+        panel(ui, "A lens over anything", |ui| lens_over(s, ui));
     });
 }
 
@@ -135,35 +142,31 @@ fn foil_card(s: &Shading, ui: &mut Ui) {
     });
 }
 
-fn print(s: &mut Shading, ui: &mut Ui) {
-    let (ink, paper) = match s.how {
-        0 => (rgb(0x7a0f22), rgb(0xf6e7d8)),
-        _ => (rgb(0x2a0a2e), rgb(0xffb38a)),
-    };
-    let picture = style().w(Len::Fill).h(200.0).radius(12.0).clip(true).role(Role::Image);
-    ui.canvas(picture.label("A moon over hills, partly printed"), |p| {
-        let print = Press {
-            photo: s.photo.n as f32,
-            split: s.split,
-            how: s.how as f32,
-            shape: PHOTO_W as f32 / PHOTO_H as f32,
-            ink: four(ink),
-            paper: four(paper),
-        };
-        p.shader(s.press, rect(0.0, 0.0, p.size.x, p.size.y), &print.numbers(), &[], ShaderInk::DEFAULT);
+/// The pointer moves the eye.
+fn vessel(s: &mut Shading, ui: &mut Ui) {
+    let time = if ui.reduced_motion { 0.0 } else { ui.elapsed(0.0) as f32 };
+    let picture = style().key("vessel").w(Len::Fill).h(300.0).radius(12.0).clip(true).role(Role::Image);
+    ui.stack(picture.label("Red cells in a vessel"), |ui| {
+        let (on, at, laid) = (ui.hovered(), ui.at(), ui.laid());
+        let part = |at: f32, of: f32| if on && of > 0.0 { at / of * 2.0 - 1.0 } else { 0.0 };
+        let x = ui.animate("x", part(at.x, laid.w), SMOOTH);
+        let y = ui.animate("y", -part(at.y, laid.h), SMOOTH);
+        ui.canvas(style().fill().ghost(true), |p| {
+            let cells = Cells { time, focus: s.focus, look: vec2(x, y), photo: s.photo.n as f32 };
+            p.shader(s.cells, rect(0.0, 0.0, p.size.x, p.size.y), &cells.numbers(), &[], ShaderInk::DEFAULT);
+        });
     });
-    ui.slider("Split", &mut s.split, range(0.0, 1.0, Steps::DEFAULT), style());
-    ui.segmented("Print", &mut s.how, &["Dots", "Inks", "Pixels"], style().w(Len::Fill));
+    ui.slider("Focus", &mut s.focus, range(3.0, 14.0, Steps::DEFAULT), style());
 }
 
 fn heat_map(s: &mut Shading, ui: &mut Ui) {
     let picture = style().w(Len::Fill).h(200.0).radius(12.0).clip(true).role(Role::Image);
-    ui.canvas(picture.label("A pulse over time, higher tones above"), |p| {
+    ui.canvas(picture.label("Where it's warm"), |p| {
         let map =
-            Heat { cells: vec2(PULSE_W as f32, PULSE_H as f32), lines: s.lines, soft: if s.soft { 1.0 } else { 0.0 } };
-        p.shader(s.heat, rect(0.0, 0.0, p.size.x, p.size.y), &map.numbers(), &s.pulse, ShaderInk::DEFAULT);
+            Heat { cells: vec2(LAND_W as f32, LAND_H as f32), lines: s.lines, soft: if s.soft { 1.0 } else { 0.0 } };
+        p.shader(s.heat, rect(0.0, 0.0, p.size.x, p.size.y), &map.numbers(), &s.land, ShaderInk::DEFAULT);
     });
-    ui.slider("Lines", &mut s.lines, range(0.0, 16.0, Steps::DEFAULT.step(1.0)), style().disabled(!s.soft));
+    ui.slider("Lines", &mut s.lines, range(0.0, 32.0, Steps::DEFAULT.step(4.0)), style().disabled(!s.soft));
     ui.switch("Smooth", &mut s.soft, style());
 }
 

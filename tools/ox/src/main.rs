@@ -10,6 +10,7 @@ mod new;
 mod pack;
 mod resources;
 mod sessions;
+mod shader;
 #[cfg(test)]
 mod tests;
 
@@ -29,6 +30,7 @@ use crate::{
     new::new_app,
     pack::pack,
     sessions::{all_sessions, forget_session, sessions_folder},
+    shader::shader,
 };
 
 const HELP: &str = "\
@@ -41,6 +43,7 @@ ox log                           what the app printed
 ox new <folder>                  a new app
 ox pack <app.exe> [--icon <app.ico>]
                                   without a console window, for giving it to people
+ox shader <file.hlsl>            compiles an app's own shader and makes the Rust for it
 ox svg <file.svg>                the icon in a file, as text for ui.icon and icon:
 ox diff <a.png> <b.png> [out.png]  how two pictures differ, and where
 ox [-s name] [--json] <command>  -s when several apps run
@@ -88,6 +91,7 @@ fn run(all: &[String]) -> Result<Reply, Trouble> {
         "help" | "--help" | "-h" => Ok(good(format!("{HELP}\nCommands for the app:\n{}", help_text()))),
         "new" => new_app(rest).map(good),
         "pack" => pack(rest).map(good),
+        "shader" => shader(rest).map(good),
         "svg" => icon_text(rest).map(good),
         "diff" => diff(rest),
         "start" => {

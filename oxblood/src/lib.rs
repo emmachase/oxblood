@@ -45,3 +45,16 @@ pub use options::{Backdrop, WindowOptions, window};
 pub use oxblood_core::*;
 pub use relaunch::{Relaunch, is_elevated, relaunch};
 pub use window::{CantOpen, Waker, Window, fonts, frames, headless, open, try_open};
+
+/// Compiles the code blocks of the documentation, so that they stay right.
+#[cfg(doctest)]
+mod documentation {
+    #[doc = include_str!("../../README.md")]
+    mod readme {}
+    #[doc = include_str!("../../docs/DESIGN.md")]
+    mod design {}
+    #[doc = include_str!("../../docs/apps.md")]
+    mod apps {}
+    #[doc = include_str!("../../docs/widgets.md")]
+    mod widgets {}
+}
