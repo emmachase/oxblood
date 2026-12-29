@@ -91,6 +91,7 @@ dependencies = [
  "oxblood-drive",
  "oxblood-linux",
  "oxblood-mac",
+ "oxblood-win",
 ]
 
 [[package]]

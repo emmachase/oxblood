@@ -68,13 +68,16 @@ pub(crate) fn grown(r: Rect, by: f32) -> Rect {
 }
 
 pub(crate) fn shadow_of(s: &mut Scene, cast: Rect, radii: [f32; 4], dy: f32, sigma: f32, color: u32) -> Quad {
-    let a = put(s, &[
-        [cast.x, cast.y + dy, cast.w, cast.h],
-        radii,
-        [sigma, 0.0, 0.0, 0.0],
-        [cast.x, cast.y, cast.w, cast.h],
-        radii,
-    ]);
+    let a = put(
+        s,
+        &[
+            [cast.x, cast.y + dy, cast.w, cast.h],
+            radii,
+            [sigma, 0.0, 0.0, 0.0],
+            [cast.x, cast.y, cast.w, cast.h],
+            radii,
+        ],
+    );
     let r = grown(rect(cast.x, cast.y + dy, cast.w, cast.h), sigma * 3.0 + 1.0);
     Quad { color, shape: Shape::Shadow, a, ..Quad::new(r) }
 }
@@ -96,8 +99,7 @@ pub(crate) struct Coat {
 }
 
 impl Coat {
-    pub(crate) const DEFAULT: Self =
-        Self { kind: 0.0, color: WHITE, gradient: 0, how: [0.0; 4], sides: [0.0; 4] };
+    pub(crate) const DEFAULT: Self = Self { kind: 0.0, color: WHITE, gradient: 0, how: [0.0; 4], sides: [0.0; 4] };
 }
 
 /// A shape in layers, the first at the bottom.
@@ -191,11 +193,10 @@ pub(crate) fn stroke(s: &mut Scene, points: &[Vec2], pen: Pen) {
         let (a, b) = (pair[0], pair[1]);
         let before = if i > 0 { points[i - 1] } else { a };
         let after = points.get(i + 2).copied().unwrap_or(b);
-        let ext = put(s, &[
-            [a.x, a.y, b.x, b.y],
-            [before.x, before.y, after.x, after.y],
-            [pen.half, pen.cap, pen.dash, along],
-        ]);
+        let ext = put(
+            s,
+            &[[a.x, a.y, b.x, b.y], [before.x, before.y, after.x, after.y], [pen.half, pen.cap, pen.dash, along]],
+        );
         let reach = pen.half * 1.5 + 1.0;
         let x0 = a.x.min(b.x) - reach;
         let y0 = a.y.min(b.y) - reach;

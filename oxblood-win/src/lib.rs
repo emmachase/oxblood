@@ -6,3 +6,5 @@ mod com;
 pub mod d3d12;
 pub mod dwrite;
 pub mod win32;
+
+pub use com::Failed;

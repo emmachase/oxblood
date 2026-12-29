@@ -14,5 +14,11 @@ oxblood-drive.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 oxblood-linux.workspace = true
 
+[target.'cfg(any(target_os = "macos", oxblood_pretend))'.dependencies]
+oxblood-mac.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+oxblood-win.workspace = true
+
 [lints]
 workspace = true

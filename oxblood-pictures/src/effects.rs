@@ -2,7 +2,7 @@
 
 use oxblood_core::{Clip, Quad, Rect, Scene, ShaderId, Step, WHITE, corners, oklch, rect, rgb, vec2};
 
-use crate::book::{aside, around, blank, draw, even, grown, hex, hexa, listed, put, round_ext, rounded};
+use crate::book::{around, aside, blank, draw, even, grown, hex, hexa, listed, put, round_ext, rounded};
 use crate::scenes::{clip_to, stripes};
 use crate::shaders::{Pane, Rings};
 

@@ -11,8 +11,8 @@ mod text;
 use oxblood_core::{Fonts, Quad, Scene, ShaderId, Step, WHITE, rect, rgb};
 
 use book::{aside, blank, draw, even, hex, hexa, round_ext};
-use effects::{confetti, grows, pane};
 pub use effects::clear_pane;
+use effects::{confetti, grows, pane};
 pub use shaders::{PANE, Pane, RINGS, Rings};
 
 pub struct Page {

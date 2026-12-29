@@ -92,13 +92,10 @@ pub(crate) fn shadows() -> Scene {
         let r = rect(at, 180.0, 110.0, 80.0);
         let q = rounded(&mut s, r, 14.0, hex(0xffffff));
         draw(&mut s, q);
-        let ext = put(&mut s, &[
-            [r.x, r.y + sigma * 0.5, r.w, r.h],
-            even(14.0),
-            [sigma, 0.0, 0.0, 0.0],
-            [r.x, r.y, r.w, r.h],
-            even(14.0),
-        ]);
+        let ext = put(
+            &mut s,
+            &[[r.x, r.y + sigma * 0.5, r.w, r.h], even(14.0), [sigma, 0.0, 0.0, 0.0], [r.x, r.y, r.w, r.h], even(14.0)],
+        );
         draw(&mut s, Quad { color: hexa(0x000000, 0.5), shape: Shape::InnerShadow, a: ext, ..Quad::new(r) });
         at += 160.0;
     }
@@ -180,54 +177,72 @@ pub(crate) fn paths() -> Scene {
         let x = 20.0 + i * 30.0;
         let q = filled(&mut s, &circle_curves(x, 160.0, 1.0 + i * 2.0, false), 2, false, hex(0x000000), 0);
         draw(&mut s, q);
-        let sliver = [
-            line_curve(v(x, 180.0), v(x + 20.0, 230.0)),
-            line_curve(v(x + 20.0, 230.0), v(x + 0.5 + i * 0.5, 180.0)),
-        ];
+        let sliver =
+            [line_curve(v(x, 180.0), v(x + 20.0, 230.0)), line_curve(v(x + 20.0, 230.0), v(x + 0.5 + i * 0.5, 180.0))];
         let q = filled(&mut s, &sliver, 2, false, hex(0x000000), 0);
         draw(&mut s, q);
     }
     // Operations: a plus from two boxes, melting circles, a hole, only the overlap, one without the other
-    operations(&mut s, 250.0, &[
-        [1.0, 0.0, 0.0, 0.0],
-        [250.0, 200.0, 8.0, 36.0],
-        even(3.0),
-        [1.0, 0.0, 6.0, 0.0],
-        [250.0, 200.0, 36.0, 8.0],
-        even(3.0),
-    ]);
-    operations(&mut s, 340.0, &[
-        [0.0, 0.0, 0.0, 0.0],
-        [325.0, 200.0, 18.0, 0.0],
-        even(0.0),
-        [0.0, 0.0, 20.0, 0.0],
-        [360.0, 195.0, 14.0, 0.0],
-        even(0.0),
-    ]);
-    operations(&mut s, 430.0, &[
-        [4.0, 0.0, 0.0, 2.0],
-        [430.0, 200.0, 36.0, 17.0],
-        [5.0, 0.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0, 0.0],
-        [430.0, 200.0, 8.0, 0.0],
-        even(0.0),
-    ]);
-    operations(&mut s, 510.0, &[
-        [3.0, 0.0, 0.0, 0.0],
-        [500.0, 200.0, 25.0, 34.0],
-        even(0.0),
-        [3.0, 3.0, 0.0, 0.0],
-        [520.0, 200.0, 25.0, 34.0],
-        even(0.0),
-    ]);
-    operations(&mut s, 595.0, &[
-        [5.0, 0.0, 0.0, 4.0],
-        [570.0, 225.0, 620.0, 225.0],
-        [595.0, 175.0, 0.0, 0.0],
-        [2.0, 1.0, 0.0, 0.0],
-        [595.0, 190.0, 595.0, 212.0],
-        [2.0, 0.0, 0.0, 0.0],
-    ]);
+    operations(
+        &mut s,
+        250.0,
+        &[
+            [1.0, 0.0, 0.0, 0.0],
+            [250.0, 200.0, 8.0, 36.0],
+            even(3.0),
+            [1.0, 0.0, 6.0, 0.0],
+            [250.0, 200.0, 36.0, 8.0],
+            even(3.0),
+        ],
+    );
+    operations(
+        &mut s,
+        340.0,
+        &[
+            [0.0, 0.0, 0.0, 0.0],
+            [325.0, 200.0, 18.0, 0.0],
+            even(0.0),
+            [0.0, 0.0, 20.0, 0.0],
+            [360.0, 195.0, 14.0, 0.0],
+            even(0.0),
+        ],
+    );
+    operations(
+        &mut s,
+        430.0,
+        &[
+            [4.0, 0.0, 0.0, 2.0],
+            [430.0, 200.0, 36.0, 17.0],
+            [5.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [430.0, 200.0, 8.0, 0.0],
+            even(0.0),
+        ],
+    );
+    operations(
+        &mut s,
+        510.0,
+        &[
+            [3.0, 0.0, 0.0, 0.0],
+            [500.0, 200.0, 25.0, 34.0],
+            even(0.0),
+            [3.0, 3.0, 0.0, 0.0],
+            [520.0, 200.0, 25.0, 34.0],
+            even(0.0),
+        ],
+    );
+    operations(
+        &mut s,
+        595.0,
+        &[
+            [5.0, 0.0, 0.0, 4.0],
+            [570.0, 225.0, 620.0, 225.0],
+            [595.0, 175.0, 0.0, 0.0],
+            [2.0, 1.0, 0.0, 0.0],
+            [595.0, 190.0, 595.0, 212.0],
+            [2.0, 0.0, 0.0, 0.0],
+        ],
+    );
     // As boxes with an outline: shadow, fill with a border, shadow inside
     for i in 0..2 {
         let x = 300.0 + i as f32 * 160.0;
@@ -267,11 +282,10 @@ pub(crate) fn paths() -> Scene {
 fn arc_shape(s: &mut Scene, x: f32, y: f32, radius: f32, half: f32, start: f32, sweep: f32) -> u32 {
     let middle = (start + sweep * 0.5) * TAU;
     let far = sweep * PI;
-    shape_of(s, &[
-        [6.0, 0.0, 0.0, 0.0],
-        [x, y, radius, half],
-        [middle.cos(), middle.sin(), far.cos(), far.sin().max(0.0)],
-    ])
+    shape_of(
+        s,
+        &[[6.0, 0.0, 0.0, 0.0], [x, y, radius, half], [middle.cos(), middle.sin(), far.cos(), far.sin().max(0.0)]],
+    )
 }
 
 pub(crate) fn stacked() -> Scene {
@@ -296,11 +310,7 @@ pub(crate) fn stacked() -> Scene {
             let y = 180.0 + k as f32 * 160.0;
             let shape = match i {
                 0 => arc_shape(&mut s, x, y, 42.0, 14.0, -0.25, 0.7),
-                1 => put(&mut s, &[
-                    [0.8, 0.0, 0.0, 0.0],
-                    [x - 70.0, y - 40.0, 140.0, 80.0],
-                    [24.0, 8.0, 24.0, 0.0],
-                ]),
+                1 => put(&mut s, &[[0.8, 0.0, 0.0, 0.0], [x - 70.0, y - 40.0, 140.0, 80.0], [24.0, 8.0, 24.0, 0.0]]),
                 _ => put(&mut s, &[even(0.0), [x - 45.0, y - 45.0, 90.0, 90.0], even(45.0)]),
             };
             let stops = [stop(rgb(0xba0057), 0.3), stop(rgb(0xf91e50), 1.0)];
@@ -342,12 +352,7 @@ pub(crate) fn gradients() -> Scene {
     let g = gradient_of(&mut s, 3.0, false, [240.0, 160.0, 0.75, 0.0], &two);
     let e = round_ext(&mut s, even(50.0), even(0.0), CLEAR, 0.0);
     draw(&mut s, Quad { color: hex(0xffffff), a: e, b: g, ..Quad::new(rect(190.0, 110.0, 100.0, 100.0)) });
-    let hard = [
-        stop(rgb(0xffcc00), 0.0),
-        stop(rgb(0xffcc00), 0.5),
-        stop(rgb(0x111111), 0.5),
-        stop(rgb(0x111111), 1.0),
-    ];
+    let hard = [stop(rgb(0xffcc00), 0.0), stop(rgb(0xffcc00), 0.5), stop(rgb(0x111111), 0.5), stop(rgb(0x111111), 1.0)];
     let g = gradient_of(&mut s, 1.0, false, [320.0, 110.0, 420.0, 210.0], &hard);
     draw(&mut s, Quad { color: hex(0xffffff), b: g, ..Quad::new(rect(320.0, 110.0, 100.0, 100.0)) });
     let fading = [stop(rgb(0xffffff), 0.0), stop(rgb(0xffffff).alpha(0.0), 1.0)];

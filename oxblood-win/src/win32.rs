@@ -190,8 +190,7 @@ impl Window {
     pub fn open(options: Options) -> Result<Self, NotOpened> {
         // Fails when it was already set, which is fine
         SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2);
-        let shared =
-            Arc::new(Shared::new(options.desktop).map_err(|e| NotOpened::new(Step::Memory, &e))?);
+        let shared = Arc::new(Shared::new(options.desktop).map_err(|e| NotOpened::new(Step::Memory, &e))?);
         let how = thread::How::new(&options);
         let (tell, told) = mpsc::sync_channel(1);
         let theirs = Arc::clone(&shared);
@@ -201,8 +200,7 @@ impl Window {
                 let _ = tell.send(made);
             });
         };
-        let thread =
-            Builder::new().name("window".into()).spawn(run).map_err(|e| NotOpened::new(Step::Thread, &e))?;
+        let thread = Builder::new().name("window".into()).spawn(run).map_err(|e| NotOpened::new(Step::Thread, &e))?;
         // The thread can also end without a word
         told.recv().unwrap_or(Err(NotOpened { step: Step::Window, code: 0 }))?;
         Ok(Self { shared, thread: Some(thread) })
@@ -242,8 +240,7 @@ impl Window {
 
     fn placement_in_pixels(&self) -> Option<Placement> {
         let none = Point32::default();
-        let mut placed =
-            Placed { size: 44, flags: 0, show: 0, min_at: none, max_at: none, usual: Box32::default() };
+        let mut placed = Placed { size: 44, flags: 0, show: 0, min_at: none, max_at: none, usual: Box32::default() };
         if GetWindowPlacement(self.handle(), &mut placed) == 0 {
             return None;
         }
@@ -460,12 +457,8 @@ fn exact_timer(ms: u32) -> Option<OwnedHandle> {
     let due = -i64::from(ms) * 10_000;
     // SAFETY: a timer without a name, which is ours alone and calls nothing
     unsafe {
-        let timer = CreateWaitableTimerExW(
-            ptr::null(),
-            ptr::null(),
-            CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
-            TIMER_ALL_ACCESS,
-        );
+        let timer =
+            CreateWaitableTimerExW(ptr::null(), ptr::null(), CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
         if timer.is_null() {
             return None;
         }
