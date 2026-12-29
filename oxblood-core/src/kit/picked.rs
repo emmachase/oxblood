@@ -1,6 +1,5 @@
 //! What's selected in a list or table, as ranges, so that a million rows are no more than one.
 
-
 /// `from` up to but not including `to`
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RowRange {

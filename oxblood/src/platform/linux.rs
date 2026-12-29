@@ -454,7 +454,8 @@ impl Screen {
     #[cfg(feature = "drive")]
     pub(crate) fn pixels(&mut self) -> Option<(u32, u32, Vec<u8>)> {
         let rgba = self.0.read_back().ok()?;
-        Some((self.0.w, self.0.h, rgba))
+        let (w, h) = self.0.size();
+        Some((w, h, rgba))
     }
 
     /// Only the compositor knows when the next frame may begin, see [`Host::pace`].

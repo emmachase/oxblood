@@ -58,7 +58,7 @@ impl Ui {
         }
         let held = held_at(self, st, &l);
         if st.drag != NO_ROW {
-            st.to = g.under(&v, held.add(st.lift.scale(0.5)));
+            st.to = g.under(&v, held + st.lift.scale(0.5));
         }
 
         self.start(area);
@@ -76,7 +76,7 @@ impl Ui {
             if tile_at(self, st, &c, from, body) {
                 st.drag = NO_ROW;
                 if st.to != from {
-                    let off = held.sub(g.place(&v, st.to));
+                    let off = held - g.place(&v, st.to);
                     let_land(self, st, told, 0, from, off);
                 }
             }

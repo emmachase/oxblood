@@ -193,7 +193,7 @@ fn a_list_whose_text_cant_be_copied_is_found() {
         });
         let expected = "list-copy: list #log
   has text to select in 500 rows, but only that of rows in view can be copied
-  fix: ui.copy_rows(\"..\") { i => .. } beside it, with the text of row i
+  fix: ui.copy_rows(\"..\", |i| ..) beside it, with the text of row i
 1 finding
 ";
         assert_eq!(d.without_refs(text), if found { expected } else { "nothing found\n" });
@@ -213,7 +213,7 @@ fn a_list_without_a_height_in_a_page_is_found() {
         });
         let expected = "list-height: list #log
   has no height in something that scrolls, so it's as high as the window and its 20000 rows scroll by themselves in there
-  fix: h: .Px(..) in its style, or h: .Fill in something that has a height and doesn't scroll
+  fix: h(..) in its style, or h(Len::Fill) in something that has a height and doesn't scroll
 1 finding
 ";
         assert_eq!(d.without_refs(text), if found { expected } else { "nothing found\n" });

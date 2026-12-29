@@ -46,7 +46,7 @@ impl Kept {
             return at;
         }
         let middle = self.shown.center();
-        let d = at.sub(middle).scale(1.0 / scale);
+        let d = (at - middle).scale(1.0 / scale);
         let sin = (turn * FULL_TURN).sin();
         let cos = (turn * FULL_TURN).cos();
         vec2(middle.x + d.x * cos + d.y * sin, middle.y + d.y * cos - d.x * sin)
@@ -103,7 +103,7 @@ impl Ui {
 
     /// Where a point of the window is from the node's own top left.
     pub(crate) fn point_from(&self, n: u32, at: Vec2) -> Vec2 {
-        self.point_in(n, at).sub(self.shown_at(n))
+        self.point_in(n, at) - self.shown_at(n)
     }
 
     /// Where a node's top left is in the window, before scale and rotation.

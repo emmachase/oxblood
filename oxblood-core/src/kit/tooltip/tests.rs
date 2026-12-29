@@ -99,7 +99,7 @@ fn the_innermost_tooltip_is_shown_and_none_for_whats_disabled() {
     float_go(&mut ui, vec![Event::Move(three)], &mut now, |ui| tip_view(ui));
     float_after(&mut ui, 0.6, &mut now, |ui| tip_view(ui));
     assert!(tip_shown(&ui) == "Inner");
-    float_go(&mut ui, vec![Event::Move(three.sub(vec2(35.0, 0.0)))], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![Event::Move(three - vec2(35.0, 0.0))], &mut now, |ui| tip_view(ui));
     assert!(tip_shown(&ui) == "Outer");
     let events = vec![Event::Move(float_mid(&ui, "off"))];
     float_go(&mut ui, events, &mut now, |ui| tip_view(ui));

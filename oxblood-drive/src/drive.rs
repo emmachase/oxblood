@@ -404,12 +404,12 @@ impl Drive {
             Step::Toward { by, part } => {
                 let from = self.points[0];
                 let to = match (by, node_of(ui, self.nodes[1])) {
-                    (Some(by), _) => from.add(by),
+                    (Some(by), _) => from + by,
                     (None, Some(n)) => kept(ui, n).shown.center(),
                     (None, None) => self.points[1],
                 };
                 self.points[1] = to;
-                vec![Event::Move(from.add(to.sub(from).scale(part)))]
+                vec![Event::Move(from + (to - from).scale(part))]
             }
             Step::Wheel(v) => {
                 let at = self.points[0];
@@ -605,7 +605,7 @@ impl Drive {
                 if to != was {
                     k.scroll = to;
                     k.scroll_to = to;
-                    target = target.offset(was.sub(to));
+                    target = target.offset(was - to);
                     changed = true;
                 }
             }

@@ -98,7 +98,7 @@ pub(crate) fn scroll_bars(ui: &mut Ui, id: u64, x: bool, y: bool) {
         let v = BarView { at: s.at.y.into(), room: s.size.y.into(), all: (s.size.y + s.max.y).into() };
         match scroll_bar(ui, false, v, s.size.y, x && s.max.x > 0.0, id) {
             BarMove::To(at) => ui.jump_scroll(id, vec2(s.to.x, at as f32)),
-            BarMove::By(by) => ui.set_scroll(id, within_scroll(s.to.add(vec2(0.0, by)), s.max)),
+            BarMove::By(by) => ui.set_scroll(id, within_scroll(s.to + vec2(0.0, by), s.max)),
             BarMove::Stay => {}
         }
     }
@@ -112,7 +112,7 @@ pub(crate) fn bar_across(ui: &mut Ui, id: u64, s: Scrolled, both: bool) {
     let v = BarView { at: s.at.x.into(), room: s.size.x.into(), all: (s.size.x + s.max.x).into() };
     match scroll_bar(ui, true, v, s.size.x, both, id) {
         BarMove::To(at) => ui.jump_scroll(id, vec2(at as f32, ui.scroll_now(id).to.y)),
-        BarMove::By(by) => ui.set_scroll(id, within_scroll(ui.scroll_now(id).to.add(vec2(by, 0.0)), s.max)),
+        BarMove::By(by) => ui.set_scroll(id, within_scroll(ui.scroll_now(id).to + vec2(by, 0.0), s.max)),
         BarMove::Stay => {}
     }
 }
@@ -269,7 +269,7 @@ fn pass_wheel(ui: &mut Ui, area: u64) {
         return;
     }
     let s = ui.scroll_now(area);
-    let to = within_scroll(s.to.add(w.delta), s.max);
+    let to = within_scroll(s.to + w.delta, s.max);
     if w.phase == Phase::Notch {
         ui.set_scroll(area, to);
     } else {

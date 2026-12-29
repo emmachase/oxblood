@@ -124,7 +124,7 @@ pub fn decode(b: &[u8]) -> Result<Picture, BadPng> {
         if channels == 4 {
             rgba.extend_from_slice(&row[1..]);
         } else {
-            rgba.extend(row[1..].chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]));
+            rgba.extend(row[1..].as_chunks().0.iter().flat_map(|&[r, g, b]| [r, g, b, 255]));
         }
     }
     Ok(Picture { w, h, rgba })

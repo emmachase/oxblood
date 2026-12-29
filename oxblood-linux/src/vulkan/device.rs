@@ -54,7 +54,8 @@ impl Instance {
     pub(super) fn open(window: Option<Window>, log: Option<&Log>) -> Result<Self, Error> {
         let library = Library::open(c"libvulkan.so.1");
         // SAFETY: that's its type. The library stays loaded until the program ends.
-        let get = library.and_then(|l| unsafe { l.function::<vk::GetProcAddr<vk::Instance>>(c"vkGetInstanceProcAddr") });
+        let get =
+            library.and_then(|l| unsafe { l.function::<vk::GetProcAddr<vk::Instance>>(c"vkGetInstanceProcAddr") });
         let Some(get) = get else {
             return Err(Error::new("loading libvulkan.so.1, which comes with the graphics driver,"));
         };
@@ -75,7 +76,9 @@ impl Instance {
         let log = log.filter(|_| {
             // SAFETY: the function fills lists as `listed` wants it
             let layers = unsafe {
-                listed("vkEnumerateInstanceLayerProperties", |n, to| (loader.enumerate_instance_layer_properties)(n, to))
+                listed("vkEnumerateInstanceLayerProperties", |n, to| {
+                    (loader.enumerate_instance_layer_properties)(n, to)
+                })
             };
             layers.unwrap_or_default().iter().any(|l| text_of(&l.name) == CHECKS.to_bytes())
         });
@@ -157,7 +160,8 @@ impl Instance {
             vk::PhysicalDeviceFeatures2 { next: from_mut(&mut second).cast(), ..vk::PhysicalDeviceFeatures2::DEFAULT };
         // SAFETY: both structs say what they are, and the second lives as long as the first
         unsafe { (self.fns.get_physical_device_features2)(card, &mut first) };
-        if first.on[vk::SAMPLED_IMAGE_ARRAY_DYNAMIC_INDEXING] == 0 || vk::NEEDED_1_2.iter().any(|&i| second.on[i] == 0) {
+        if first.on[vk::SAMPLED_IMAGE_ARRAY_DYNAMIC_INDEXING] == 0 || vk::NEEDED_1_2.iter().any(|&i| second.on[i] == 0)
+        {
             return false;
         }
         if self.surface.is_none() {
@@ -204,7 +208,10 @@ impl Instance {
             // SAFETY: the card is of this instance
             unsafe { (self.fns.get_physical_device_properties)(handle, &mut about) };
             let points = card_points(wish, about.device_type);
-            if best.as_ref().is_some_and(|(most, _)| points <= *most) || about.api < vk::API_1_2 || !self.is_able(handle) {
+            if best.as_ref().is_some_and(|(most, _)| points <= *most)
+                || about.api < vk::API_1_2
+                || !self.is_able(handle)
+            {
                 continue;
             }
             let Some(family) = self.family_of(handle) else { continue };
@@ -376,9 +383,7 @@ impl Device {
     pub(super) fn surface_formats(&self) -> Result<Vec<vk::SurfaceFormat>, Error> {
         let (fns, surface) = self.surface();
         // SAFETY: the function fills lists as `listed` wants it
-        unsafe {
-            listed("vkGetPhysicalDeviceSurfaceFormatsKHR", |n, to| (fns.get_formats)(self.card, *surface, n, to))
-        }
+        unsafe { listed("vkGetPhysicalDeviceSurfaceFormatsKHR", |n, to| (fns.get_formats)(self.card, *surface, n, to)) }
     }
 
     pub(super) fn present_modes(&self) -> Result<Vec<u32>, Error> {

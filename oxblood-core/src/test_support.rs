@@ -129,7 +129,8 @@ fn input_test_len(l: Len) -> f32 {
 fn input_test_layout(ui: &mut Ui) {
     for i in 0..ui.nodes.len() {
         let style = &ui.nodes[i].style;
-        let s = rect(or_else(style.left, 0.0), or_else(style.top, 0.0), input_test_len(style.w), input_test_len(style.h));
+        let s =
+            rect(or_else(style.left, 0.0), or_else(style.top, 0.0), input_test_len(style.w), input_test_len(style.h));
         let k = ui.nodes[i].kept as usize;
         let p = ui.nodes[i].parent;
         let mut shown = s;
@@ -386,13 +387,7 @@ pub(crate) fn float_right(at: Vec2) -> Vec<Event> {
     ]
 }
 
-pub(crate) fn float_step(
-    ui: &mut Ui,
-    events: Vec<Event>,
-    secs: f64,
-    now: &mut f64,
-    mut view: impl FnMut(&mut Ui),
-) {
+pub(crate) fn float_step(ui: &mut Ui, events: Vec<Event>, secs: f64, now: &mut f64, mut view: impl FnMut(&mut Ui)) {
     *now += secs;
     ui.begin(events, *now);
     view(ui);
@@ -422,7 +417,6 @@ pub(crate) fn float_ui() -> Ui {
 pub(crate) struct PickApp {
     pub(crate) names: Vec<String>,
     pub(crate) picked: Picked,
-    pub(crate) one: usize,
     pub(crate) opened: usize,
     pub(crate) moves: usize,
 }
@@ -436,13 +430,7 @@ pub(crate) fn near_to(a: f32, b: f32) -> bool {
 }
 
 pub(crate) fn pick_app() -> PickApp {
-    PickApp {
-        names: ('a'..='j').map(String::from).collect(),
-        picked: Picked::DEFAULT,
-        one: 0,
-        opened: 99,
-        moves: 0,
-    }
+    PickApp { names: ('a'..='j').map(String::from).collect(), picked: Picked::DEFAULT, opened: 99, moves: 0 }
 }
 
 pub(crate) fn picks_of(app: &PickApp) -> String {

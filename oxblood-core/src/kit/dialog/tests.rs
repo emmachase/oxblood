@@ -327,16 +327,16 @@ fn sheets_come_in_from_any_side_and_can_be_pushed_back() {
         // A little, and slowly: comes back
         let at = r.center();
         float_go(&mut ui, vec![Event::Move(at), float_press(at)], &mut now, |ui| sheet_view(&mut open, from, true, ui));
-        float_step(&mut ui, vec![Event::Move(at.add(back.scale(20.0)))], 0.5, &mut now, |ui| {
+        float_step(&mut ui, vec![Event::Move(at + back.scale(20.0))], 0.5, &mut now, |ui| {
             sheet_view(&mut open, from, true, ui)
         });
         float_step(&mut ui, vec![], 0.5, &mut now, |ui| sheet_view(&mut open, from, true, ui));
-        float_go(&mut ui, vec![float_release(at.add(back.scale(20.0)))], &mut now, |ui| {
+        float_go(&mut ui, vec![float_release(at + back.scale(20.0))], &mut now, |ui| {
             sheet_view(&mut open, from, true, ui)
         });
         assert!(open && float_box(&ui, "Side") == r);
         float_go(&mut ui, vec![Event::Move(at), float_press(at)], &mut now, |ui| sheet_view(&mut open, from, true, ui));
-        let far = at.add(back.scale(200.0));
+        let far = at + back.scale(200.0);
         float_step(&mut ui, vec![Event::Move(far)], 0.5, &mut now, |ui| sheet_view(&mut open, from, true, ui));
         float_go(&mut ui, vec![float_release(far)], &mut now, |ui| sheet_view(&mut open, from, true, ui));
         assert!(!open && !float_there(&ui, "Side"));
@@ -581,10 +581,10 @@ fn a_sheet_thats_pushed_back_says_so() {
     let mut app = EndApp { kind: 2, ..EndApp::DEFAULT };
     let mut now = 0.0;
     float_go(&mut ui, vec![], &mut now, |ui| end_view(&mut app, ui));
-    let at = float_box(&ui, "it").center().add(vec2(0.0, 200.0));
+    let at = float_box(&ui, "it").center() + vec2(0.0, 200.0);
     float_go(&mut ui, vec![Event::Move(at), float_press(at)], &mut now, |ui| end_view(&mut app, ui));
-    float_step(&mut ui, vec![Event::Move(at.add(vec2(150.0, 0.0)))], 0.5, &mut now, |ui| end_view(&mut app, ui));
-    float_go(&mut ui, vec![float_release(at.add(vec2(150.0, 0.0)))], &mut now, |ui| end_view(&mut app, ui));
+    float_step(&mut ui, vec![Event::Move(at + vec2(150.0, 0.0))], 0.5, &mut now, |ui| end_view(&mut app, ui));
+    float_go(&mut ui, vec![float_release(at + vec2(150.0, 0.0))], &mut now, |ui| end_view(&mut app, ui));
     assert!(!app.open && app.how == [Closed::Pushed]);
 }
 

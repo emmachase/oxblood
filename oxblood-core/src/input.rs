@@ -393,7 +393,7 @@ pub(crate) fn pointer_moved(ui: &mut Ui, to: Vec2) {
     if drag_selection(ui, to) || ui.input.held == 0 {
         return;
     }
-    let total = to.sub(ui.input.press_at);
+    let total = to - ui.input.press_at;
     if !ui.input.dragging {
         if total.length() < DRAG_START {
             return;
@@ -408,10 +408,10 @@ pub(crate) fn pointer_moved(ui: &mut Ui, to: Vec2) {
         ui.input.drag_at = ui.input.press_at;
         ui.input.signal(ui.input.held, |s| s.drag_started = true);
     }
-    let step = to.sub(ui.input.drag_at);
+    let step = to - ui.input.drag_at;
     ui.input.drag_at = to;
     ui.input.signal(ui.input.held, |s| {
-        s.drag = s.drag.add(step);
+        s.drag = s.drag + step;
         s.drag_total = total;
     });
 }
@@ -513,7 +513,7 @@ pub(crate) fn mark_states(ui: &mut Ui, hot: u32) {
     if holds != NIL {
         let at = ui.point_from(holds, ui.input.pointer);
         // Also when nothing moved, and when the app declares again because of what did
-        let total = if ui.input.dragging { ui.input.pointer.sub(ui.input.press_at) } else { Vec2::DEFAULT };
+        let total = if ui.input.dragging { ui.input.pointer - ui.input.press_at } else { Vec2::DEFAULT };
         ui.input.signal(held, |s| {
             s.pressed = true;
             s.at = at;

@@ -51,8 +51,19 @@ pub(super) struct Layer {
 }
 
 impl Layer {
-    pub(super) const DEFAULT: Self =
-        Self { pool: None, x: 0, y: 0, w: 0, h: 0, opacity: 1.0, blur: 0.0, clip: 0, keep: 0, by: 0, kind: LayerKind::Own };
+    pub(super) const DEFAULT: Self = Self {
+        pool: None,
+        x: 0,
+        y: 0,
+        w: 0,
+        h: 0,
+        opacity: 1.0,
+        blur: 0.0,
+        clip: 0,
+        keep: 0,
+        by: 0,
+        kind: LayerKind::Own,
+    };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -396,9 +407,8 @@ impl Gpu {
         let to = out.as_mut_ptr().cast();
         // 1 is VK_QUERY_RESULT_64_BIT
         // SAFETY: there's room for two numbers of 8 bytes
-        let got = unsafe {
-            (d.fns.get_query_pool_results)(d.handle, self.queries, first, 2, size_of_val(&out), to, 8, 1)
-        };
+        let got =
+            unsafe { (d.fns.get_query_pool_results)(d.handle, self.queries, first, 2, size_of_val(&out), to, 8, 1) };
         if got != 0 {
             return 0.0;
         }
@@ -423,7 +433,8 @@ impl Gpu {
         // None of the four may be empty
         let place = |bytes: usize| (bytes + 1).next_multiple_of(PLACE);
         let quads_room = size_of_val(&scene.quads[..]) + added * STEP_QUADS * size_of::<Quad>();
-        let data_room = size_of_val(&scene.data[..]) + (added * STEP_DATA + growing * GROW_DATA) * size_of::<[f32; 4]>();
+        let data_room =
+            size_of_val(&scene.data[..]) + (added * STEP_DATA + growing * GROW_DATA) * size_of::<[f32; 4]>();
         let xforms_at = place(size_of_val(&scene.clips[..]));
         let quads_at = xforms_at + place(size_of_val(&scene.xforms[..]));
         let data_at = quads_at + place(quads_room);

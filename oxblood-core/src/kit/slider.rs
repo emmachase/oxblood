@@ -355,7 +355,7 @@ fn draw_knob(p: &mut Painter, at: f32, zero: f32, fill: Color, cap: Color) {
     let turn = (KNOB_FROM + at * KNOB_SWEEP) * std::f32::consts::TAU;
     let way = vec2(turn.cos(), turn.sin());
     let hand = Ink { color: t.text, width: (width * 0.7).max(1.5), cap: Cap::Round, snap: false, ..Ink::DEFAULT };
-    p.line(middle.add(way.scale(inner * 0.45)), middle.add(way.scale(inner * 0.85)), hand);
+    p.line(middle + way.scale(inner * 0.45), middle + way.scale(inner * 0.85), hand);
 }
 
 defaults! {

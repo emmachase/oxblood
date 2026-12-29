@@ -15,7 +15,7 @@ pub(crate) fn para_of(ui: &Ui, n: u32) -> u32 {
 /// From a point in the window to one in the text.
 pub(crate) fn in_text(ui: &Ui, n: u32, at: Vec2) -> Vec2 {
     let pad = ui.nodes[n as usize].style.padding();
-    ui.point_from(n, at).sub(vec2(pad.l, pad.t))
+    ui.point_from(n, at) - vec2(pad.l, pad.t)
 }
 
 /// The link under a point, 0 for none.
@@ -117,8 +117,8 @@ pub(crate) fn scroll_past_edge(ui: &mut Ui, kept: u32, to: Vec2) -> bool {
     }
     let from = area.scroll;
     let step = |out: f32| (out * EDGE_SPEED).clamp(-EDGE_MOST, EDGE_MOST) * ui.dt;
-    let next = within_scroll(from.add(vec2(step(out.x), step(out.y))), area.scroll_max);
-    let end = within_scroll(from.add(out), area.scroll_max);
+    let next = within_scroll(from + vec2(step(out.x), step(out.y)), area.scroll_max);
+    let end = within_scroll(from + out, area.scroll_max);
     if end != from {
         ui.awake = true;
     }

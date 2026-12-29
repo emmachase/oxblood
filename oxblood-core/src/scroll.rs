@@ -81,7 +81,7 @@ fn wheel_goes_on(ui: &Ui, at: Vec2, phase: Phase) -> bool {
         return true;
     }
     // What it turned may be gone, and then a wheel turns what came in its place
-    at.sub(ui.input.wheel_at).length() < WHEEL_LEAVES
+    (at - ui.input.wheel_at).length() < WHEEL_LEAVES
         && (phase != Phase::Notch || ui.find_node(ui.input.wheel_area) != NIL)
 }
 
@@ -112,8 +112,7 @@ fn tell_wheel(ui: &mut Ui, w: Wheel) {
         let was = s.wheel;
         // An end without a turn doesn't hide how the last one was
         let phase = if w.delta == Vec2::DEFAULT && was.delta != w.delta { was.phase } else { w.phase };
-        s.wheel =
-            Wheel { delta: was.delta.add(w.delta), phase, began: was.began || w.began, ended: was.ended || w.ended };
+        s.wheel = Wheel { delta: was.delta + w.delta, phase, began: was.began || w.began, ended: was.ended || w.ended };
     });
 }
 
@@ -235,8 +234,8 @@ pub(crate) fn scroll_on(ui: &mut Ui) {
         let kept = &mut ui.kept[node.kept as usize];
         let to = within_scroll(kept.scroll_to, kept.scroll_max);
         kept.scroll_to = to;
-        let rest = to.sub(kept.scroll);
-        let next = to.sub(rest.scale(left));
+        let rest = to - kept.scroll;
+        let next = to - rest.scale(left);
         // Less than half a point is nothing to see, and far down the last bit is more than what's left of a step
         let there = rest.length() * left < 0.5 || (left < 1.0 && next == kept.scroll);
         kept.scroll = if there { to } else { next };
@@ -496,12 +495,12 @@ fn scrolls_by(ui: &Ui, key: Key, mods: Mods) -> Option<(u32, Vec2)> {
         Key::Right => (none, vec2(KEY_SCROLL, 0.0)),
         _ => return None,
     };
-    let n = key_area(ui, page.add(by));
+    let n = key_area(ui, page + by);
     if n == NIL {
         return None;
     }
     let kept = &ui.kept[ui.nodes[n as usize].kept as usize];
-    let mut to = kept.scroll_to.add(by).add(vec2(page.x * kept.laid.w, page.y * kept.laid.h));
+    let mut to = (kept.scroll_to + by) + vec2(page.x * kept.laid.w, page.y * kept.laid.h);
     if by.y.abs() < SCROLL_END {
         to = within_scroll(to, kept.scroll_max);
     }

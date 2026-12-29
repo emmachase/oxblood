@@ -219,7 +219,7 @@ fn an_arrow_points_at_the_middle_of_the_anchor_from_any_side() {
             _ => vec2(r.x - 5.0, 320.0),
         };
         assert!(ui.inside_outline(n, tip) && ui.inside_outline(n, r.center()));
-        assert!(!ui.inside_outline(n, tip.add(vec2(6.0, 6.0))) || !ui.inside_outline(n, tip.sub(vec2(6.0, 6.0))));
+        assert!(!ui.inside_outline(n, tip + vec2(6.0, 6.0)) || !ui.inside_outline(n, tip - vec2(6.0, 6.0)));
         let gap = if side == Place::Below {
             r.y - 340.0
         } else if side == Place::Above {

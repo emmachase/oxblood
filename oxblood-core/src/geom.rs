@@ -30,14 +30,6 @@ pub const fn vec2(x: f32, y: f32) -> Vec2 {
 }
 
 impl Vec2 {
-    pub fn add(self, b: Vec2) -> Vec2 {
-        Vec2 { x: self.x + b.x, y: self.y + b.y }
-    }
-
-    pub fn sub(self, b: Vec2) -> Vec2 {
-        Vec2 { x: self.x - b.x, y: self.y - b.y }
-    }
-
     pub fn scale(self, k: f32) -> Vec2 {
         Vec2 { x: self.x * k, y: self.y * k }
     }
@@ -51,7 +43,7 @@ impl Add for Vec2 {
     type Output = Vec2;
 
     fn add(self, b: Vec2) -> Vec2 {
-        Vec2::add(self, b)
+        Vec2 { x: self.x + b.x, y: self.y + b.y }
     }
 }
 
@@ -59,7 +51,7 @@ impl Sub for Vec2 {
     type Output = Vec2;
 
     fn sub(self, b: Vec2) -> Vec2 {
-        Vec2::sub(self, b)
+        Vec2 { x: self.x - b.x, y: self.y - b.y }
     }
 }
 

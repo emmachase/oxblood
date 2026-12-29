@@ -836,7 +836,7 @@ pub(crate) fn held_at(ui: &Ui, st: &ListPlace, l: &ListShape) -> Vec2 {
     }
     let Some(&k) = ui.index.get(&l.area) else { return Vec2::DEFAULT };
     let kept = &ui.kept[k as usize];
-    ui.input.pointer.sub(vec2(kept.shown.x, kept.shown.y)).add(kept.scroll).sub(st.grab)
+    ((ui.input.pointer - vec2(kept.shown.x, kept.shown.y)) + kept.scroll) - st.grab
 }
 
 /// The place for a row that's dragged with its top at `y`.
@@ -868,7 +868,7 @@ fn take_item(ui: &mut Ui, st: &mut ListPlace, n: i64) -> bool {
         st.drag = n;
         st.to = n;
         st.lift = vec2(kept.laid.w, kept.laid.h);
-        st.grab = ui.input.press_at.sub(vec2(kept.shown.x, kept.shown.y));
+        st.grab = ui.input.press_at - vec2(kept.shown.x, kept.shown.y);
         if let Some(list) = ui.rolls.lists.last_mut() {
             list.cursor = n;
         }

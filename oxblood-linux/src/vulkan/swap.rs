@@ -21,14 +21,7 @@ pub(super) struct Swap {
 
 impl Default for Swap {
     fn default() -> Self {
-        Self {
-            chain: vk::Swapchain::NULL,
-            stale: false,
-            held: None,
-            fresh: false,
-            painted: Vec::new(),
-            readable: true,
-        }
+        Self { chain: vk::Swapchain::NULL, stale: false, held: None, fresh: false, painted: Vec::new(), readable: true }
     }
 }
 

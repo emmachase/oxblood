@@ -289,7 +289,7 @@ impl EditField {
     pub(crate) fn point_in(&self, ui: &Ui, id: u64) -> Vec2 {
         let Some(&k) = ui.index.get(&id) else { return Vec2::DEFAULT };
         let shown = ui.kept[k as usize].shown;
-        ui.input.pointer.sub(vec2(shown.x, shown.y))
+        ui.input.pointer - vec2(shown.x, shown.y)
     }
 
     /// Declares the caret of the open node, and when to look again. [`settle_edits`] puts it in its place.

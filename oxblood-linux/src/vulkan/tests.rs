@@ -2,7 +2,7 @@
 
 use std::f32::consts::{FRAC_1_SQRT_2, PI, TAU};
 
-use oxblood_core::{Affine, Clip, ImageChange, ImageId, Quad, Rect, Scene, Shape, ShaderId, Step, rect, rgb};
+use oxblood_core::{Affine, Clip, ImageChange, ImageId, Quad, Rect, Scene, ShaderId, Shape, Step, rect, rgb};
 
 use super::api as vk;
 use super::blur::{blur_plan, blur_variance};

@@ -46,6 +46,8 @@ dependencies = [
  "oxblood-core",
  "oxblood-drive",
  "oxblood-linux",
+ "oxblood-mac",
+ "oxblood-win",
 ]
 
 [[package]]
@@ -76,6 +78,8 @@ name = "oxblood-mac"
 version = "0.1.0"
 dependencies = [
  "oxblood-core",
+ "oxblood-linux",
+ "oxblood-pictures",
  "unicode-segmentation",
 ]
 
@@ -86,6 +90,7 @@ dependencies = [
  "oxblood-core",
  "oxblood-drive",
  "oxblood-linux",
+ "oxblood-mac",
 ]
 
 [[package]]

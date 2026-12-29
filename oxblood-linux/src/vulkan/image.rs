@@ -88,7 +88,9 @@ impl Gpu {
         }
         // An app that changes a picture drops it and gets the same id again, so its texture often fits
         let again = self.retired.iter().enumerate().find_map(|(at, r)| match r.what {
-            Garbage::Texture(t) if t.slot == slot && t.w == w && t.h == h && r.fence > self.fence_value => Some((at, t)),
+            Garbage::Texture(t) if t.slot == slot && t.w == w && t.h == h && r.fence > self.fence_value => {
+                Some((at, t))
+            }
             _ => None,
         });
         if let Some((at, t)) = again {

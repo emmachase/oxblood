@@ -332,8 +332,7 @@ impl Gpu {
     pub(super) fn within_reach(&self, scene: &Scene, q: &Quad, reach: f32) -> Rect {
         let l = self.top_layer();
         let all = rect(l.x as f32, l.y as f32, l.w as f32, l.h as f32);
-        let whole =
-            if q.xform == 0 { q.rect } else { transformed_bounds(&scene.xforms[q.xform as usize], q.rect) };
+        let whole = if q.xform == 0 { q.rect } else { transformed_bounds(&scene.xforms[q.xform as usize], q.rect) };
         let seen = whole.intersect(all);
         if seen.is_empty() {
             return Rect::DEFAULT;

@@ -158,11 +158,8 @@ impl Gpu {
 
     /// One pass into a texture of `w` by `h`, which can be read afterwards.
     pub(super) fn blur_pass(&mut self, c: Constants, mode: u32, w: i32, h: i32) -> Result<Blurred, Error> {
-        let (format, pipeline) = if mode == ONLY_COPY {
-            (self.format, self.pipelines.copy)
-        } else {
-            (vk::RGBA16F, self.pipelines.blur)
-        };
+        let (format, pipeline) =
+            if mode == ONLY_COPY { (self.format, self.pipelines.copy) } else { (vk::RGBA16F, self.pipelines.blur) };
         let i = self.take_pooled(w as u32, h as u32, format)?;
         self.pool_state(i, State::Target);
         self.set_target(self.layers[i].texture.framebuffer, format, w as u32, h as u32);

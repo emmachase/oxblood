@@ -219,7 +219,7 @@ impl Window {
             return;
         }
         let now = seconds();
-        let near = mouse.pos.sub(mouse.click_at).length() < 5.0;
+        let near = (mouse.pos - mouse.click_at).length() < 5.0;
         let again = near && code == mouse.click_code && now - mouse.click_time < DOUBLE_CLICK;
         mouse.clicks = if again { mouse.clicks + 1 } else { 1 };
         mouse.click_code = code;
@@ -357,7 +357,7 @@ pub(super) fn speed_after(speed: Vec2, by: Vec2, secs: f64) -> Vec2 {
         return Vec2::DEFAULT;
     }
     let now = by.scale(1.0 / (secs as f32).max(0.001));
-    speed.scale(0.6).add(now.scale(0.4))
+    speed.scale(0.6) + now.scale(0.4)
 }
 
 /// How far it goes from one time to another after the fingers left at 0, and the speed at the end.

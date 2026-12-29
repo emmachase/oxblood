@@ -40,7 +40,8 @@ pub fn draw(path: &str, secs: f64, scale: f32, light: bool) -> Result<(), Box<dy
         ui.sent();
     }
     let pixels = gpu.read_back()?;
-    fs::write(path, png::encode(gpu.w, gpu.h, &pixels)).map_err(|e| format!("writing {path} failed: {e}"))?;
+    let (w, h) = gpu.size();
+    fs::write(path, png::encode(w, h, &pixels)).map_err(|e| format!("writing {path} failed: {e}"))?;
     for message in gpu.messages() {
         eprintln!("{message}");
     }

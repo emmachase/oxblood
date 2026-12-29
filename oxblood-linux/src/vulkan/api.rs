@@ -250,13 +250,6 @@ structs! {
         heaps: [MemoryHeap; 16] = [MemoryHeap::DEFAULT; 16],
     }
 
-    struct QueueFamilyProperties {
-        flags: u32 = 0,
-        count: u32 = 0,
-        timestamp_bits: u32 = 0,
-        granularity: [u32; 3] = [0; 3],
-    }
-
     struct QueryPoolCreateInfo {
         kind: u32 = 11,
         next: *const c_void = null(),
@@ -503,8 +496,6 @@ structs! {
         flags: *const u32 = null(),
     }
 
-    struct DescriptorPoolSize { what: u32 = 0, count: u32 = 0 }
-
     struct DescriptorPoolCreateInfo {
         kind: u32 = 33,
         next: *const c_void = null(),
@@ -537,8 +528,6 @@ structs! {
     }
 
     struct DescriptorImageInfo { sampler: Sampler = Sampler::NULL, view: ImageView = ImageView::NULL, layout: u32 = LAYOUT_READ }
-
-    struct DescriptorBufferInfo { buffer: Buffer = Buffer::NULL, at: u64 = 0, size: u64 = 0 }
 
     struct FramebufferCreateInfo {
         kind: u32 = 37,
@@ -697,8 +686,6 @@ structs! {
         usages: u32 = 0,
     }
 
-    struct SurfaceFormat { format: u32 = 0, space: u32 = 0 }
-
     struct SwapchainCreateInfo {
         kind: u32 = 1000001000,
         next: *const c_void = null(),
@@ -733,15 +720,6 @@ structs! {
         results: *mut i32 = std::ptr::null_mut(),
     }
 
-    struct LayerProperties {
-        name: [u8; 256] = [0; 256],
-        spec: u32 = 0,
-        version: u32 = 0,
-        description: [u8; 256] = [0; 256],
-    }
-
-    struct ExtensionProperties { name: [u8; 256] = [0; 256], version: u32 = 0 }
-
     struct PhysicalDeviceProperties {
         api: u32 = 0,
         driver: u32 = 0,
@@ -753,6 +731,56 @@ structs! {
         limits: PhysicalDeviceLimits = PhysicalDeviceLimits::DEFAULT,
         sparse: [u32; 5] = [0; 5],
     }
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct DescriptorPoolSize {
+    pub what: u32,
+    pub count: u32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct DescriptorBufferInfo {
+    pub buffer: Buffer,
+    pub at: u64,
+    pub size: u64,
+}
+
+// Only Vulkan fills these
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct QueueFamilyProperties {
+    /// 1 is VK_QUEUE_GRAPHICS_BIT
+    pub flags: u32,
+    count: u32,
+    timestamp_bits: u32,
+    granularity: [u32; 3],
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct SurfaceFormat {
+    pub format: u32,
+    pub space: u32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct LayerProperties {
+    pub name: [u8; 256],
+    spec: u32,
+    version: u32,
+    description: [u8; 256],
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct ExtensionProperties {
+    pub name: [u8; 256],
+    version: u32,
 }
 
 /// The beginning of what a [`MessengerCallback`] gets.

@@ -68,8 +68,8 @@ fn settle_edit(ui: &mut Ui, p: EditPin) {
         let moved = pos_in(ui, p.anchor, p.area).y - p.anchor_y;
         if moved.abs() > 0.01 {
             let kept = &mut ui.kept[k];
-            kept.scroll = within_scroll(kept.scroll.add(vec2(0.0, moved)), kept.scroll_max);
-            kept.scroll_to = within_scroll(kept.scroll_to.add(vec2(0.0, moved)), kept.scroll_max);
+            kept.scroll = within_scroll(kept.scroll + vec2(0.0, moved), kept.scroll_max);
+            kept.scroll_to = within_scroll(kept.scroll_to + vec2(0.0, moved), kept.scroll_max);
         }
     }
     if p.caret != NIL && ui.nodes[p.text as usize].para != NIL {
@@ -135,7 +135,7 @@ fn pos_in(ui: &Ui, n: u32, outer: u32) -> Vec2 {
     let mut at = n;
     while at != outer && at != NIL {
         let node = &ui.nodes[at as usize];
-        p = p.add(vec2(node.rect.x, node.rect.y));
+        p = p + vec2(node.rect.x, node.rect.y);
         at = node.parent;
     }
     p

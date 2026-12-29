@@ -494,14 +494,14 @@ pub(crate) fn cubic_control(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t0: f32, t1:
     let third = (t1 - t0) / 3.0;
     let s0 = cubic_slope(p0, p1, p2, p3, t0).scale(third);
     let s1 = cubic_slope(p0, p1, p2, p3, t1).scale(third);
-    let c1 = e0.add(s0);
-    let c2 = e1.sub(s1);
+    let c1 = e0 + s0;
+    let c2 = e1 - s1;
     vec2((3.0 * (c1.x + c2.x) - e0.x - e1.x) * 0.25, (3.0 * (c1.y + c2.y) - e0.y - e1.y) * 0.25)
 }
 
 pub(crate) fn cubic_slope(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: f32) -> Vec2 {
-    let a = toward(p1.sub(p0), p2.sub(p1), t);
-    let b = toward(p2.sub(p1), p3.sub(p2), t);
+    let a = toward(p1 - p0, p2 - p1, t);
+    let b = toward(p2 - p1, p3 - p2, t);
     toward(a, b, t).scale(3.0)
 }
 

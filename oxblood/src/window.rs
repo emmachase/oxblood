@@ -2,7 +2,9 @@
 
 use std::{cell::OnceCell, fmt, rc::Rc, time::Duration};
 
-use oxblood_core::{Answer, Event, Fonts, GlyphImage, NEVER, Outcome, Request, Shader, ShaderId, Shaped, TextSpec, Theme, Ui, vec2};
+use oxblood_core::{
+    Answer, Event, Fonts, GlyphImage, NEVER, Outcome, Request, Shader, ShaderId, Shaped, TextSpec, Theme, Ui, vec2,
+};
 
 use crate::{
     Backdrop, WindowOptions,
@@ -282,11 +284,8 @@ impl Window {
 
     /// How long nothing has to happen, in seconds.
     fn rest_for(&self) -> f64 {
-        let secs = if self.ui.wake_at >= NEVER {
-            NEVER
-        } else {
-            self.ui.wake_at - self.clock - (platform::now() - self.last)
-        };
+        let secs =
+            if self.ui.wake_at >= NEVER { NEVER } else { self.ui.wake_at - self.clock - (platform::now() - self.last) };
         // On Wayland the compositor says so by itself
         if self.covered && !cfg!(target_os = "linux") { secs.min(LOOK_AGAIN) } else { secs }
     }

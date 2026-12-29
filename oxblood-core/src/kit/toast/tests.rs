@@ -136,8 +136,8 @@ fn a_toast_is_pushed_away_and_doesnt_block_whats_beside_it() {
     assert!(ui.nodes[node_at(&ui, vec2(4.0, r.y + 4.0)) as usize].style.key != "toasts");
     let at = vec2(r.x + 20.0, r.center().y);
     float_go(&mut ui, vec![Event::Move(at), float_press(at)], &mut now, |ui| toast_view(&mut app, ui));
-    float_step(&mut ui, vec![Event::Move(at.add(vec2(150.0, 0.0)))], 0.2, &mut now, |ui| toast_view(&mut app, ui));
-    float_go(&mut ui, vec![float_release(at.add(vec2(150.0, 0.0)))], &mut now, |ui| toast_view(&mut app, ui));
+    float_step(&mut ui, vec![Event::Move(at + vec2(150.0, 0.0))], 0.2, &mut now, |ui| toast_view(&mut app, ui));
+    float_go(&mut ui, vec![float_release(at + vec2(150.0, 0.0))], &mut now, |ui| toast_view(&mut app, ui));
     assert!(ui.floats.toasts.items.is_empty());
 }
 

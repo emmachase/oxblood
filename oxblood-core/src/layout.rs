@@ -130,7 +130,7 @@ fn note_place(ui: &mut Ui, boxes: &mut [LBox], n: usize) {
     let mut p = vec2(boxes[n].at[0], boxes[n].at[1]);
     if parent != NIL {
         let win = boxes[parent as usize].win;
-        p = p.add(vec2(win[0], win[1])).sub(scroll_of(ui, boxes, parent));
+        p = (p + vec2(win[0], win[1])) - scroll_of(ui, boxes, parent);
     }
     boxes[n].win = [p.x, p.y];
     let laid = rect(p.x, p.y, boxes[n].size[0], boxes[n].size[1]);

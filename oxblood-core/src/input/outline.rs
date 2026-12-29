@@ -57,7 +57,7 @@ fn melt(a: f32, b: f32, soft: f32) -> f32 {
 fn sdf_distance(op: SdfOp, p: Vec2) -> f32 {
     let SdfOp { a, b, .. } = op;
     let from = vec2(a[0], a[1]);
-    let d = p.sub(from);
+    let d = p - from;
     match op.head[0] as u32 {
         0 => d.length() - a[2],
         1 => {
@@ -82,7 +82,7 @@ fn sdf_distance(op: SdfOp, p: Vec2) -> f32 {
             // Turned so that its middle is to the right, then mirrored
             let q = vec2(d.x * b[0] + d.y * b[1], (b[0] * d.y - b[1] * d.x).abs());
             let end = vec2(a[2] * b[2], a[2] * b[3]);
-            let off = if b[2] * q.y > b[3] * q.x { q.sub(end).length() } else { (q.length() - a[2]).abs() };
+            let off = if b[2] * q.y > b[3] * q.x { (q - end).length() } else { (q.length() - a[2]).abs() };
             off - a[3]
         }
         _ => {
@@ -106,9 +106,9 @@ fn side_of(p: Vec2, from: Vec2, to: Vec2) -> f32 {
 }
 
 fn line_distance(p: Vec2, from: Vec2, to: Vec2) -> f32 {
-    let along = to.sub(from);
-    let t = (dot2(p.sub(from), along) / dot2(along, along).max(0.000001)).clamp(0.0, 1.0);
-    p.sub(from).sub(along.scale(t)).length()
+    let along = to - from;
+    let t = (dot2(p - from, along) / dot2(along, along).max(0.000001)).clamp(0.0, 1.0);
+    ((p - from) - along.scale(t)).length()
 }
 
 /// Folded into half a point, then the edge from its tip to the notch beside it.

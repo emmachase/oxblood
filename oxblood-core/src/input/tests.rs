@@ -352,7 +352,7 @@ fn dragging_starts_after_4_points_with_all_of_the_way_and_isnt_a_click() {
                 if ui.drag_started() {
                     log += &format!("start{i} ");
                 }
-                sum = sum.add(ui.drag());
+                sum = sum + ui.drag();
                 if ui.drag_ended() {
                     log += &format!("end{i} ");
                 }

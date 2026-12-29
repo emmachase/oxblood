@@ -255,7 +255,7 @@ impl Look {
         if !is_set(self.scale) {
             return self;
         }
-        let by = from.sub(r.center()).scale(1.0 - self.scale);
+        let by = (from - r.center()).scale(1.0 - self.scale);
         Look { x: or_else(self.x, 0.0) + by.x, y: or_else(self.y, 0.0) + by.y, ..self }
     }
 }

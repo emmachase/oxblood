@@ -110,7 +110,7 @@ fn place_at_sides(ui: &mut Ui, boxes: &mut [LBox], flex: &mut Vec<FlexItem>, r: 
 /// From a place in the window to one in the parent, before scrolling.
 fn in_parent(ui: &Ui, boxes: &[LBox], r: u32, p: Vec2) -> Vec2 {
     let parent = boxes[r as usize].parent;
-    if parent == NIL { p } else { p.sub(window_pos(ui, boxes, parent)).add(scroll_of(ui, boxes, parent)) }
+    if parent == NIL { p } else { (p - window_pos(ui, boxes, parent)) + scroll_of(ui, boxes, parent) }
 }
 
 /// Two opposite sides say how big a node is, and proportions only count where that leaves something open. A picture has
@@ -156,10 +156,10 @@ pub(crate) fn window_pos(ui: &Ui, boxes: &[LBox], n: u32) -> Vec2 {
     let mut at = n;
     while at != NIL {
         let b = &boxes[at as usize];
-        p = p.add(vec2(b.at[0], b.at[1]));
+        p = p + vec2(b.at[0], b.at[1]);
         at = b.parent;
         if at != NIL {
-            p = p.sub(scroll_of(ui, boxes, at));
+            p = p - scroll_of(ui, boxes, at);
         }
     }
     p

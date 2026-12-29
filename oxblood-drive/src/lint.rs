@@ -161,9 +161,9 @@ impl Lint<'_> {
             let by = right.max(-r.x);
             let around = self.name(me.parent);
             let fix = if parent.style.flow == Flow::Row && !parent.style.wrap {
-                "w: .Fill and min_w: 0.0 on what may shrink, or wrap: true on the row"
+                "w(Len::Fill).min_w(0.0) on what may shrink, or wrap(true) on the row"
             } else {
-                "w: .Fill or max_w on it, or scroll_x: true on what's around"
+                "w(Len::Fill) or max_w(..) on it, or scroll_x(true) on what's around"
             };
             let what = format!(
                 "sticks out {} to the side of {around}, {} wide from {} in {}",
@@ -184,7 +184,7 @@ impl Lint<'_> {
                 num(r.y),
                 num(size.h)
             );
-            self.add("overflow", n, what, "scroll_y: true on what's around, or h: .Fit there");
+            self.add("overflow", n, what, "scroll_y(true) on what's around, or h(Len::Fit) there");
         }
     }
 
@@ -196,7 +196,7 @@ impl Lint<'_> {
                 "list-copy",
                 n,
                 format!("has text to select in {rows} rows, but only that of rows in view can be copied"),
-                "ui.copy_rows(\"..\") { i => .. } beside it, with the text of row i",
+                "ui.copy_rows(\"..\", |i| ..) beside it, with the text of row i",
             );
         }
         if let Some(rows) = self.ui.list_without_height(n) {
@@ -206,7 +206,7 @@ impl Lint<'_> {
                 format!(
                     "has no height in something that scrolls, so it's as high as the window and its {rows} rows scroll by themselves in there"
                 ),
-                "h: .Px(..) in its style, or h: .Fill in something that has a height and doesn't scroll",
+                "h(..) in its style, or h(Len::Fill) in something that has a height and doesn't scroll",
             );
         }
     }
@@ -225,7 +225,7 @@ impl Lint<'_> {
                 Some(para) => format!("the text needs {}x{} and has {has}", num(para.w), num(para.h)),
                 None => format!("some of the text is cut off, it has {has}"),
             };
-            self.add("text-clipped", n, what, "a bigger box, h: .Fit, or lines: 1 for an ellipsis");
+            self.add("text-clipped", n, what, "a bigger box, h(Len::Fit), or lines(1) for an ellipsis");
             return;
         }
         let (shown, visible) = (k.shown, k.visible);
@@ -234,7 +234,7 @@ impl Lint<'_> {
         }
         let what =
             format!("only {}x{} of {}x{} can be seen", num(visible.w), num(visible.h), num(shown.w), num(shown.h));
-        self.add("text-clipped", n, what, "more room in what clips it, or lines: 1 for an ellipsis");
+        self.add("text-clipped", n, what, "more room in what clips it, or lines(1) for an ellipsis");
     }
 
     /// A wrong name looks like the right one with another font, so nobody else would tell.
@@ -256,7 +256,7 @@ impl Lint<'_> {
             "no-font",
             n,
             format!("nobody has {which} {}, so it's in the system's", names.join(" and ")),
-            "one of the names that ox.Fonts.add(file) returns, before the first frame",
+            "one of the names that ox::fonts().add(&file) returns, before the first frame",
         );
     }
 
@@ -448,18 +448,18 @@ impl Lint<'_> {
         for s in self.sems {
             let n = s.node;
             if (s.active || s.role == Role::Dialog) && s.name.is_empty() {
-                self.add("no-name", n, "nothing says what it is", "label: \"..\" on it");
+                self.add("no-name", n, "nothing says what it is", "label(\"..\") on it");
             }
             if s.role == Role::Image && s.named != NameFrom::Label && s.name.is_empty() && !s.folded {
                 self.add(
                     "no-alt",
                     n,
                     "is a picture nobody describes",
-                    "label: \"..\" on it, or label: \" \" when it only decorates",
+                    "label(\"..\") on it, or label(\" \") when it only decorates",
                 );
             }
             if s.active && s.role == Role::None {
-                self.add("no-role", n, "can be pressed but has no role", "role: .Button, or what it is");
+                self.add("no-role", n, "can be pressed but has no role", "role(Role::Button), or what it is");
             }
             if s.disabled || !(s.active || s.focusable) {
                 continue;
@@ -471,14 +471,14 @@ impl Lint<'_> {
                     "unreachable",
                     n,
                     format!("is {}x{}, so nobody can press it", num(r.w), num(r.h)),
-                    "w and h on it, or don't declare it",
+                    "w(..) and h(..) on it, or don't declare it",
                 );
             } else if s.visible.is_empty() && !self.can_scroll_to(n) {
                 self.add(
                     "unreachable",
                     n,
                     format!("is at {},{}, outside of what can be seen", num(r.x), num(r.y)),
-                    "scroll_y: true on what cuts it off, or wrap: true",
+                    "scroll_y(true) on what cuts it off, or wrap(true)",
                 );
             } else if s.active && s.role != Role::Link && (r.w < 24.0 || r.h < 24.0) {
                 self.target(n, r);
@@ -504,8 +504,8 @@ impl Lint<'_> {
                 continue;
             }
             let small = o.w < 24.0 || o.h < 24.0;
-            let gap = at.sub(vec2(at.x.max(o.x).min(o.right()), at.y.max(o.y).min(o.bottom()))).length();
-            if gap >= 11.95 && !(small && at.sub(o.center()).length() < 23.95) {
+            let gap = (at - vec2(at.x.max(o.x).min(o.right()), at.y.max(o.y).min(o.bottom()))).length();
+            if gap >= 11.95 && !(small && (at - o.center()).length() < 23.95) {
                 continue;
             }
             let other = describe_sem(ui, other, self.refs);
@@ -513,7 +513,7 @@ impl Lint<'_> {
                 "target-size",
                 n,
                 format!("is {}x{} and close to {other}", num(r.w), num(r.h)),
-                "min_w: 24.0, min_h: 24.0 on it, or more gap",
+                "min_w(24.0).min_h(24.0) on it, or more gap",
             );
             return;
         }

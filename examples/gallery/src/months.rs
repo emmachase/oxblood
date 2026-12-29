@@ -64,7 +64,7 @@ fn lane(m: &mut Months, ui: &mut Ui, word: &str) {
     ui.stack(lane.focus(look().shadow(shadow().color(t.accent).spread(2.0))), |ui| {
         // Where the pointer is on the ring, the way around that's nearest to where the handle is
         let s = ui.signals();
-        let away = ui.at().sub(vec2(LANE_OUT, LANE_OUT));
+        let away = ui.at() - vec2(LANE_OUT, LANE_OUT);
         let turn = away.y.atan2(away.x) / TAU + 0.25;
         let now = m.count / months.to;
         if s.press_started {

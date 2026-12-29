@@ -39,7 +39,7 @@ fn a_child_that_sticks_out_is_found() {
         text,
         r##"overflow: box #wide
   sticks out 36 to the side of box #bar, 346 wide from 10 in 320
-  fix: w: .Fill and min_w: 0.0 on what may shrink, or wrap: true on the row
+  fix: w(Len::Fill).min_w(0.0) on what may shrink, or wrap(true) on the row
 1 finding
 "##
     );
@@ -78,7 +78,7 @@ fn text_without_enough_room_is_found_unless_an_ellipsis_was_asked_for() {
         linted(|ui| cut_text(ui, 0)),
         r##"text-clipped: text "Longer than this" #t
   the text needs 120x18 and has 50x18
-  fix: a bigger box, h: .Fit, or lines: 1 for an ellipsis
+  fix: a bigger box, h(Len::Fit), or lines(1) for an ellipsis
 1 finding
 "##
     );
@@ -282,7 +282,7 @@ fn small_targets_are_found_when_theyre_close_to_others() {
         beside(18.0),
         r##"target-size: button "Go" #a
   is 16x16 and close to button "Go" #b
-  fix: min_w: 24.0, min_h: 24.0 on it, or more gap
+  fix: min_w(24.0).min_h(24.0) on it, or more gap
 1 finding
 "##
     );
@@ -296,10 +296,10 @@ fn names_and_roles_are_asked_for() {
         text,
         r##"no-name: box #x
   nothing says what it is
-  fix: label: ".." on it
+  fix: label("..") on it
 no-role: box #x
   can be pressed but has no role
-  fix: role: .Button, or what it is
+  fix: role(Role::Button), or what it is
 2 findings
 "##
     );
@@ -420,10 +420,10 @@ fn a_matrix_says_where_something_is_wrong_and_puts_the_window_back() {
         text,
         r##"overflow: e7rm box #bar
   sticks out 120 to the side of es2m window #window, 300 wide from 20 in 200 (only 200 to 300 wide)
-  fix: w: .Fill or max_w on it, or scroll_x: true on what's around
+  fix: w(Len::Fill) or max_w(..) on it, or scroll_x(true) on what's around
 overflow: e0q8 textfield "Name" #name and 1 more
   sticks out 20 to the side of es2m window #window, 200 wide from 20 in 200 (only 200 wide)
-  fix: w: .Fill or max_w on it, or scroll_x: true on what's around
+  fix: w(Len::Fill) or max_w(..) on it, or scroll_x(true) on what's around
 3 findings
 in 8 windows: 2 widths (200, 320), 2 scales, dark and light
 and every 20 between them, at scale 1 and dark

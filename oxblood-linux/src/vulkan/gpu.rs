@@ -128,15 +128,12 @@ struct Descriptors {
 /// The renderer. It isn't for more than one thread.
 pub struct Gpu {
     /// `card` changes when it goes on without the card that was asked for
-    pub options: Options,
-    pub w: u32,
-    pub h: u32,
-    /// The name of the card in use
-    pub card_name: String,
-    /// How long the card took for the last frame it finished, with [`Options::timing`]
-    pub gpu_ms: f32,
-    /// How often the device was lost
-    pub losses: u32,
+    pub(super) options: Options,
+    pub(super) w: u32,
+    pub(super) h: u32,
+    card_name: String,
+    pub(super) gpu_ms: f32,
+    pub(super) losses: u32,
     pub(super) lost_at: Option<Instant>,
     /// `None` for one that draws into memory
     pub(super) window: Option<Window>,
@@ -278,6 +275,32 @@ impl Gpu {
         Ok(gpu)
     }
 
+    /// Width and height in pixels
+    pub fn size(&self) -> (u32, u32) {
+        (self.w, self.h)
+    }
+
+    /// Which card is in use. [`Card::Software`] also when that's all there is, or when the one that was asked for got
+    /// lost twice.
+    pub fn card(&self) -> Card {
+        self.options.card
+    }
+
+    /// The name of the card in use
+    pub fn card_name(&self) -> &str {
+        &self.card_name
+    }
+
+    /// How long the card took for the last frame it finished, in milliseconds, with [`Options::timing`]
+    pub fn gpu_ms(&self) -> f32 {
+        self.gpu_ms
+    }
+
+    /// How often the device was lost
+    pub fn losses(&self) -> u32 {
+        self.losses
+    }
+
     /// Makes everything from the instance on. What an app registered stays valid, but textures are empty. After a
     /// failure [`Gpu::let_go`] frees what there is.
     pub(super) fn build(&mut self) -> Result<(), Error> {
@@ -390,8 +413,7 @@ impl Gpu {
         };
         let d = self.device();
         // SAFETY: the bindings live until the call returns, and so do the samplers
-        let frame_sets =
-            unsafe { d.create(d.fns.create_descriptor_set_layout, &info, "vkCreateDescriptorSetLayout") }?;
+        let frame_sets = unsafe { d.create(d.fns.create_descriptor_set_layout, &info, "vkCreateDescriptorSetLayout") }?;
         self.descriptors.frame_sets = frame_sets;
 
         // Places in the table change while frames that don't look at them are on their way
@@ -410,8 +432,7 @@ impl Gpu {
         };
         let d = self.device();
         // SAFETY: all that `info` points at lives as long as it
-        let table_sets =
-            unsafe { d.create(d.fns.create_descriptor_set_layout, &info, "vkCreateDescriptorSetLayout") }?;
+        let table_sets = unsafe { d.create(d.fns.create_descriptor_set_layout, &info, "vkCreateDescriptorSetLayout") }?;
         self.descriptors.table_sets = table_sets;
 
         let sets = [frame_sets, table_sets];
@@ -444,8 +465,7 @@ impl Gpu {
         };
         let d = self.device();
         // SAFETY: the sizes live until the call returns
-        self.descriptors.pool =
-            unsafe { d.create(d.fns.create_descriptor_pool, &info, "vkCreateDescriptorPool") }?;
+        self.descriptors.pool = unsafe { d.create(d.fns.create_descriptor_pool, &info, "vkCreateDescriptorPool") }?;
 
         let Descriptors { frame_sets, table_sets, pool, .. } = self.descriptors;
         let layouts = [frame_sets, frame_sets, table_sets];
@@ -511,8 +531,11 @@ impl Gpu {
             _ => code.as_chunks().0.iter().map(|&b| u32::from_ne_bytes(b)).collect(),
         };
         let d = self.device();
-        let info =
-            vk::ShaderModuleCreateInfo { size: code.len(), code: words.as_ptr(), ..vk::ShaderModuleCreateInfo::DEFAULT };
+        let info = vk::ShaderModuleCreateInfo {
+            size: code.len(),
+            code: words.as_ptr(),
+            ..vk::ShaderModuleCreateInfo::DEFAULT
+        };
         // SAFETY: the code lives until the call returns
         unsafe { d.create(d.fns.create_shader_module, &info, "vkCreateShaderModule") }
     }
@@ -587,8 +610,7 @@ impl Gpu {
             return Ok(());
         }
         let d = self.device();
-        let info =
-            vk::SemaphoreWaitInfo { semaphores: &self.fence, values: &value, ..vk::SemaphoreWaitInfo::DEFAULT };
+        let info = vk::SemaphoreWaitInfo { semaphores: &self.fence, values: &value, ..vk::SemaphoreWaitInfo::DEFAULT };
         // After ten seconds a card hangs. A processor that draws may just be busy.
         let patience = Duration::from_secs(if self.options.card == Card::Software { 60 } else { 10 });
         // SAFETY: the semaphore and the value live until the call returns
@@ -656,7 +678,14 @@ impl Gpu {
     // ---- Textures and their places in the table ----
 
     /// An image with a view, and a framebuffer if it can be painted into. It's in no state yet.
-    pub(super) fn make_image(&mut self, w: u32, h: u32, mips: u32, format: u32, target: bool) -> Result<Texture, Error> {
+    pub(super) fn make_image(
+        &mut self,
+        w: u32,
+        h: u32,
+        mips: u32,
+        format: u32,
+        target: bool,
+    ) -> Result<Texture, Error> {
         let mut t = Texture { w, h, mips, format, ..Texture::default() };
         match self.fill_image(&mut t, target) {
             Ok(()) => Ok(t),
@@ -672,8 +701,14 @@ impl Gpu {
         if target || t.mips > 1 {
             usage |= vk::IMAGE_TARGET;
         }
-        let info =
-            vk::ImageCreateInfo { format: t.format, w: t.w, h: t.h, mips: t.mips, usage, ..vk::ImageCreateInfo::DEFAULT };
+        let info = vk::ImageCreateInfo {
+            format: t.format,
+            w: t.w,
+            h: t.h,
+            mips: t.mips,
+            usage,
+            ..vk::ImageCreateInfo::DEFAULT
+        };
         let mut wanted = vk::MemoryRequirements::DEFAULT;
         let d = self.device();
         // SAFETY: the info points at nothing

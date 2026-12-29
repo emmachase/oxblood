@@ -12,7 +12,7 @@ publish = false
 drive = ["oxblood/drive"]
 
 [dependencies]
-oxblood = { path = "../../oxblood" }
+oxblood.workspace = true
 oxblood-drive.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

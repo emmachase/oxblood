@@ -369,7 +369,7 @@ impl Brush {
                 to
             };
             self.segment(s, look, from, to, before, after, distance);
-            distance += to.sub(from).length();
+            distance += (to - from).length();
             if j > last {
                 break;
             }
@@ -412,7 +412,7 @@ impl Brush {
         piece.push(from);
         let back = if closed { &points[..1] } else { &[] };
         for &to in points[1..].iter().chain(back) {
-            let length = to.sub(from).length();
+            let length = (to - from).length();
             let mut at = 0.0;
             while length - at > left {
                 at += left;
