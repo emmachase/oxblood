@@ -9,7 +9,7 @@ use super::process::seconds;
 use super::state::{Pull, Shared, shared_of};
 use super::view::{APP_DEFINED, KEY_UP, LEFT_DOWN, LEFT_DRAGGED, LEFT_UP, flags_of, refresh, settle};
 use crate::geometry::{Bounds, Pair};
-use crate::objc::{Obj, Pool, Receiver, class, msg};
+use crate::objc::{Obj, Pool, class, msg};
 
 /// The subtype of our own events, which end waiting. Their `data1` is a [`Why`].
 const OURS: i16 = 21351;
