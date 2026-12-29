@@ -334,7 +334,7 @@ pub(crate) fn shape_ops(name: &str, tag: &str) -> Vec<PathOp> {
         }
         "polyline" | "polygon" => {
             let n = svg_numbers(attribute(tag, "points"));
-            for (i, at) in n.chunks_exact(2).enumerate() {
+            for (i, at) in n.as_chunks::<2>().0.iter().enumerate() {
                 let at = vec2(at[0], at[1]);
                 if i == 0 { p.move_to(at) } else { p.line_to(at) }
             }

@@ -30,32 +30,32 @@ fn tip_shown(ui: &Ui) -> String {
 fn a_tooltip_waits_then_its_neighbors_come_at_once() {
     let mut ui = float_ui();
     let mut now = 0.0;
-    float_go(&mut ui, vec![], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![], &mut now, tip_view);
     let one = float_mid(&ui, "One");
-    float_go(&mut ui, vec![Event::Move(one)], &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "" && ui.wake_at > now + 0.4 && ui.wake_at <= now + 0.5);
-    float_after(&mut ui, 0.3, &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "");
-    float_after(&mut ui, 0.3, &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![Event::Move(one)], &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty() && ui.wake_at > now + 0.4 && ui.wake_at <= now + 0.5);
+    float_after(&mut ui, 0.3, &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty());
+    float_after(&mut ui, 0.3, &mut now, tip_view);
     assert!(tip_shown(&ui) == "About One");
-    float_go(&mut ui, vec![], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![], &mut now, tip_view);
     // Above it, in the middle
     let r = float_box(&ui, "tip");
     assert!(r.bottom() == float_box(&ui, "One").y - 6.0 && (r.center().x - one.x).abs() < 1.0);
     assert!(!ui.awake && ui.wake_at == NEVER);
     let events = vec![Event::Move(float_mid(&ui, "Two"))];
-    float_step(&mut ui, events, 5.0, &mut now, |ui| tip_view(ui));
+    float_step(&mut ui, events, 5.0, &mut now, tip_view);
     assert!(tip_shown(&ui) == "About Two");
     // Over the gap it's still quick, after a while it isn't
     let events = vec![Event::Move(float_mid(&ui, "None"))];
-    float_step(&mut ui, events, 0.016, &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "");
-    float_step(&mut ui, vec![Event::Move(one)], 0.2, &mut now, |ui| tip_view(ui));
+    float_step(&mut ui, events, 0.016, &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty());
+    float_step(&mut ui, vec![Event::Move(one)], 0.2, &mut now, tip_view);
     assert!(tip_shown(&ui) == "About One");
     let events = vec![Event::Move(float_mid(&ui, "None"))];
-    float_step(&mut ui, events, 0.016, &mut now, |ui| tip_view(ui));
-    float_step(&mut ui, vec![Event::Move(one)], 1.0, &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "");
+    float_step(&mut ui, events, 0.016, &mut now, tip_view);
+    float_step(&mut ui, vec![Event::Move(one)], 1.0, &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty());
 }
 
 #[test]
@@ -94,57 +94,57 @@ fn what_floats_doesnt_take_the_weight_and_spacing_of_the_text_its_next_to() {
 fn the_innermost_tooltip_is_shown_and_none_for_whats_disabled() {
     let mut ui = float_ui();
     let mut now = 0.0;
-    float_go(&mut ui, vec![], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![], &mut now, tip_view);
     let three = float_mid(&ui, "Three");
-    float_go(&mut ui, vec![Event::Move(three)], &mut now, |ui| tip_view(ui));
-    float_after(&mut ui, 0.6, &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![Event::Move(three)], &mut now, tip_view);
+    float_after(&mut ui, 0.6, &mut now, tip_view);
     assert!(tip_shown(&ui) == "Inner");
-    float_go(&mut ui, vec![Event::Move(three - vec2(35.0, 0.0))], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![Event::Move(three - vec2(35.0, 0.0))], &mut now, tip_view);
     assert!(tip_shown(&ui) == "Outer");
     let events = vec![Event::Move(float_mid(&ui, "off"))];
-    float_go(&mut ui, events, &mut now, |ui| tip_view(ui));
-    float_after(&mut ui, 0.6, &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "");
+    float_go(&mut ui, events, &mut now, tip_view);
+    float_after(&mut ui, 0.6, &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty());
 }
 
 #[test]
 fn a_press_takes_the_tooltip_away_and_the_pointer_goes_through_it() {
     let mut ui = float_ui();
     let mut now = 0.0;
-    float_go(&mut ui, vec![], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![], &mut now, tip_view);
     let two = float_mid(&ui, "Two");
-    float_go(&mut ui, vec![Event::Move(two)], &mut now, |ui| tip_view(ui));
-    float_after(&mut ui, 0.6, &mut now, |ui| tip_view(ui));
-    float_go(&mut ui, vec![], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![Event::Move(two)], &mut now, tip_view);
+    float_after(&mut ui, 0.6, &mut now, tip_view);
+    float_go(&mut ui, vec![], &mut now, tip_view);
     // It covers a part of "One"
     let tip = float_box(&ui, "tip");
     let one = float_box(&ui, "One");
     assert!(tip.y < one.bottom());
     assert!(ui.nodes[node_at(&ui, vec2(tip.center().x, one.bottom() - 2.0)) as usize].style.label == "One");
-    float_go(&mut ui, vec![float_press(two)], &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "");
-    float_go(&mut ui, vec![float_release(two)], &mut now, |ui| tip_view(ui));
-    float_after(&mut ui, 2.0, &mut now, |ui| tip_view(ui));
-    assert!(tip_shown(&ui) == "");
+    float_go(&mut ui, vec![float_press(two)], &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty());
+    float_go(&mut ui, vec![float_release(two)], &mut now, tip_view);
+    float_after(&mut ui, 2.0, &mut now, tip_view);
+    assert!(tip_shown(&ui).is_empty());
 }
 
 #[test]
 fn the_keyboard_shows_tooltips_at_once_and_they_describe_what_theyre_about() {
     let mut ui = float_ui();
     let mut now = 0.0;
-    float_go(&mut ui, vec![], &mut now, |ui| tip_view(ui));
-    float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![], &mut now, tip_view);
+    float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, tip_view);
     assert!(float_focus(&ui) == "One" && tip_shown(&ui) == "About One");
     let n = float_node(&ui, "One");
     assert!(
         ui.said.iter().any(|s| s.node == n && s.meaning.described_by == ui.nodes[float_node(&ui, "tip") as usize].id)
     );
-    float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, |ui| tip_view(ui));
+    float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, tip_view);
     assert!(float_focus(&ui) == "Two" && tip_shown(&ui) == "About Two");
     // Focus by pointer isn't a reason
     let events = float_click(float_mid(&ui, "One"));
-    float_go(&mut ui, events, &mut now, |ui| tip_view(ui));
-    assert!(float_focus(&ui) == "One" && tip_shown(&ui) == "");
+    float_go(&mut ui, events, &mut now, tip_view);
+    assert!(float_focus(&ui) == "One" && tip_shown(&ui).is_empty());
 }
 
 #[test]

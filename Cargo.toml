@@ -30,6 +30,10 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(oxblood_pretend)"] }
 # Constants are written with the digits their sources have
 excessive_precision = "allow"
 too_many_arguments = "allow"
+# `max` and `min` turn what isn't a number into a limit, `clamp` doesn't
+manual_clamp = "allow"
+# Loops over the frames of a test also count them
+needless_range_loop = "allow"
 
 [profile.dev]
 debug = "line-tables-only"

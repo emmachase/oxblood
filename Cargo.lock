@@ -70,7 +70,6 @@ name = "oxblood-linux"
 version = "0.1.0"
 dependencies = [
  "oxblood-core",
- "unicode-segmentation",
 ]
 
 [[package]]
@@ -80,7 +79,6 @@ dependencies = [
  "oxblood-core",
  "oxblood-linux",
  "oxblood-pictures",
- "unicode-segmentation",
 ]
 
 [[package]]
@@ -99,7 +97,6 @@ name = "oxblood-win"
 version = "0.1.0"
 dependencies = [
  "oxblood-core",
- "unicode-segmentation",
 ]
 
 [[package]]

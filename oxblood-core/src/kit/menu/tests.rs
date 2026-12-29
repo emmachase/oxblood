@@ -153,7 +153,7 @@ fn keys_of_items_work_while_the_menu_is_closed_if_the_focus_is_where_it_belongs(
     let ctrl = Mods { ctrl: true, ..Mods::DEFAULT };
     float_go(&mut ui, vec![], &mut now, |ui| menu_view(&mut app, ui));
     float_go(&mut ui, vec![float_key(Key::C, ctrl)], &mut now, |ui| menu_view(&mut app, ui));
-    assert!(app.log == "");
+    assert!(app.log.is_empty());
     ui.set_focus(ui.nodes[float_node(&ui, "Options") as usize].id);
     float_go(&mut ui, vec![], &mut now, |ui| menu_view(&mut app, ui));
     float_go(

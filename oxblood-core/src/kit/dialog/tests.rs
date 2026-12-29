@@ -43,14 +43,13 @@ fn dialog_view(app: &mut DialogApp, ui: &mut Ui) {
             app.open = false
         }
         let tone = if app.danger { Tone::Danger } else { Tone::Accent };
-        match ui.confirm(
+        if let Some(yes) = ui.confirm(
             "Delete it?",
             "It can't be brought back.",
             &mut app.asking,
             ConfirmOptions::DEFAULT.yes("Yes").no("No").tone(tone),
         ) {
-            Some(yes) => app.log.push_str(if yes { "yes " } else { "no " }),
-            None => {}
+            app.log.push_str(if yes { "yes " } else { "no " })
         }
     });
 }
@@ -74,7 +73,7 @@ fn a_dialog_keeps_the_focus_in_it_and_gives_it_back() {
     float_go(&mut ui, events, &mut now, |ui| dialog_view(&mut app, ui));
     assert!(app.open && !app.asking && float_focus(&ui) == "Name");
     float_go(&mut ui, vec![float_tap(Key::Escape)], &mut now, |ui| dialog_view(&mut app, ui));
-    assert!(!app.open && !float_there(&ui, "Edit name") && float_focus(&ui) == "Edit" && app.log == "");
+    assert!(!app.open && !float_there(&ui, "Edit name") && float_focus(&ui) == "Edit" && app.log.is_empty());
     let said = ui.semantics();
     assert!(!said.iter().any(|s| s.role == Role::Dialog));
 }
@@ -383,7 +382,7 @@ fn without_scroll_the_body_of_a_sheet_has_the_room_there_is() {
         ui.size = vec2(800.0, 600.0);
         let mut now = 0.0;
         float_go(&mut ui, vec![], &mut now, |ui| {
-            ui.sheet("Log", true, SheetOptions::DEFAULT.from(from).bare(true).scroll(false), |ui| log_inside(ui));
+            ui.sheet("Log", true, SheetOptions::DEFAULT.from(from).bare(true).scroll(false), log_inside);
         });
         // The bottom one is as high as what's in it, but not higher than the window
         assert!(float_box(&ui, "Log").h == 600.0);
@@ -392,7 +391,7 @@ fn without_scroll_the_body_of_a_sheet_has_the_room_there_is() {
         assert!(float_box(&ui, "log").y == 50.0 + gap && float_box(&ui, "log").bottom() == 570.0 - gap);
         assert!(float_box(&ui, "foot").bottom() == 580.0);
         float_go(&mut ui, vec![], &mut now, |ui| {
-            ui.sheet("Log", true, SheetOptions::DEFAULT.from(from).bare(true).scroll(false), |ui| columns_inside(ui));
+            ui.sheet("Log", true, SheetOptions::DEFAULT.from(from).bare(true).scroll(false), columns_inside);
         });
         for key in ["one", "two"] {
             assert!(float_box(&ui, key).y == 20.0 && float_box(&ui, key).h == 560.0)
@@ -407,7 +406,7 @@ fn without_scroll_a_dialog_is_as_high_as_whats_in_it_and_its_list_shrinks_to_fit
     ui.size = vec2(800.0, 400.0);
     let mut now = 0.0;
     float_go(&mut ui, vec![], &mut now, |ui| {
-        ui.dialog("Log", true, DialogOptions::DEFAULT.bare(true).scroll(false), |ui| log_inside(ui));
+        ui.dialog("Log", true, DialogOptions::DEFAULT.bare(true).scroll(false), log_inside);
     });
     assert!(float_box(&ui, "Log").y == 8.0 && float_box(&ui, "Log").h == 384.0);
     assert!(float_box(&ui, "foot").bottom() == 372.0 && float_box(&ui, "tools").y == 28.0);
@@ -478,10 +477,10 @@ fn room_and_gap_in_the_style_of_a_dialog_or_sheet_are_for_whats_in_it() {
         ui.size = vec2(400.0, 300.0);
         float_go(&mut ui, vec![], &mut now, |ui| {
             let style = style().w(200.0).pad_x(10.0).pad_b(0.0).gap(5.0).border(1.0);
-            let _ = if sheet {
-                ui.sheet("Box", true, SheetOptions::DEFAULT.style(style), |ui| dialog_blocks(ui));
+            if sheet {
+                ui.sheet("Box", true, SheetOptions::DEFAULT.style(style), dialog_blocks);
             } else {
-                ui.dialog("Box", true, DialogOptions::DEFAULT.style(style), |ui| dialog_blocks(ui));
+                ui.dialog("Box", true, DialogOptions::DEFAULT.style(style), dialog_blocks);
             };
         });
         let r = float_box(&ui, "Box");

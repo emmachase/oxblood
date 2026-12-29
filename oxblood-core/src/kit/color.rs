@@ -271,7 +271,7 @@ pub fn parse_color(text: &str) -> Option<Color> {
             }
         }
         6 | 8 => {
-            for (part, d) in parts.iter_mut().zip(digits[..n].chunks_exact(2)) {
+            for (part, d) in parts.iter_mut().zip(digits[..n].as_chunks::<2>().0) {
                 *part = (d[0] * 16.0 + d[1]) / 255.0;
             }
         }

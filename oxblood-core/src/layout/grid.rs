@@ -11,6 +11,7 @@
 //!     what they can give, down to their longest word, and texts in them wrap.
 //!   - [`Len::Fill`] and [`Len::Share`] divide what the others leave, and are never narrower than the longest word. Texts wrap.
 //!   - [`Len::Px`] stays as it is, and [`Len::Part`] is of the inside of the grid.
+//!
 //! When it's too narrow even so, columns stick out at the right. Room that nobody fills stays empty there.
 //!
 //! `min_w` and `max_w` of a cell count for how much it asks of its columns. The column isn't limited by them: a cell with

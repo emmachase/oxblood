@@ -64,7 +64,7 @@ fn a_popover_opens_below_its_anchor_closes_by_pressing_anyspot_else_and_that_pre
     assert!(float_focus(&ui) == "one");
     assert!(!ui.focus_shown);
     float_go(&mut ui, float_click(vec2(110.0, 110.0)), &mut now, |ui| pop_view(&mut app, ui));
-    assert!(!app.open && app.log == "");
+    assert!(!app.open && app.log.is_empty());
     assert!(!float_there(&ui, "popover"));
     assert!(float_focus(&ui) == "opener");
     // On the opener too: it doesn't open again
@@ -92,7 +92,7 @@ fn popovers_in_popovers_close_from_the_top_and_the_focus_goes_back_step_by_step(
     // Pressing in the outer one closes only the inner one
     let events = float_click(float_mid(&ui, "one"));
     float_go(&mut ui, events, &mut now, |ui| pop_view(&mut app, ui));
-    assert!(app.open && !app.inner && app.log == "");
+    assert!(app.open && !app.inner && app.log.is_empty());
     float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, |ui| pop_view(&mut app, ui));
     assert!(float_focus(&ui) == "after");
     app.inner = true;
@@ -124,7 +124,7 @@ fn a_popover_flips_spot_theres_no_room_and_grows_out_of_the_side_its_on() {
     assert!(to.y == 530.0 - 4.0 - 92.0);
     // While it grows, its lower edge stays spot it is
     let scale = ui.kept[k as usize].channels.now[6];
-    assert!(scale >= 0.95 && scale < 1.0);
+    assert!((0.95..1.0).contains(&scale));
     let shown = ui.kept[k as usize].shown;
     let bottom = shown.center().y + shown.h * 0.5 * scale;
     assert!((bottom - to.bottom()).abs() < 0.05);
@@ -358,10 +358,10 @@ fn a_popover_at_an_edge_that_doesnt_move_doesnt_move_either_also_while_it_closes
             }
             float_after(&mut ui, 0.016, &mut now, |ui| pill_view(&mut v, ui));
             for n in 0..ui.nodes.len() {
-                if ui.nodes[n as usize].style.key != "popover" {
+                if ui.nodes[n].style.key != "popover" {
                     continue;
                 }
-                let k = ui.nodes[n as usize].kept;
+                let k = ui.nodes[n].kept;
                 if ui.kept[k as usize].leaving {
                     closing += 1
                 }

@@ -8,7 +8,6 @@ license.workspace = true
 
 [dependencies]
 oxblood-core.workspace = true
-unicode-segmentation.workspace = true
 
 [target.'cfg(any(target_os = "macos", oxblood_pretend))'.dev-dependencies]
 oxblood-pictures.workspace = true

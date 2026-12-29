@@ -89,7 +89,7 @@ fn name_in(file: &[u8], table: usize, which: u16) -> String {
         // Only ASCII is the same there
         bytes.iter().map(|b| if b.is_ascii() { char::from(*b) } else { '?' }).collect()
     } else {
-        let units = bytes.chunks_exact(2).map(|b| u16::from_be_bytes([b[0], b[1]]));
+        let units = bytes.as_chunks::<2>().0.iter().map(|b| u16::from_be_bytes([b[0], b[1]]));
         char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)).collect()
     }
 }

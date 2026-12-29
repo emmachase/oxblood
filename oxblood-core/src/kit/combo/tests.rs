@@ -36,11 +36,7 @@ fn combo_field(ui: &mut Ui, name: &str, text: &mut String) {
         for e in ui.take_keys(false, false) {
             match e {
                 Event::Text(t) => text.push_str(&t),
-                Event::KeyDown { key, .. } => {
-                    if key == Key::Backspace {
-                        text.clear()
-                    }
-                }
+                Event::KeyDown { key: Key::Backspace, .. } => text.clear(),
                 _ => {}
             }
         }
@@ -243,7 +239,7 @@ fn searching_in_a_combo_box() {
     assert!(app.fruit == 4 && !float_there(&ui, "list") && float_focus(&ui) == "Fruit");
     // It starts over, and nothing found is said
     float_go(&mut ui, vec![float_tap(Key::F4)], &mut now, |ui| search_view(&mut app, ui));
-    assert!(app.query == "");
+    assert!(app.query.is_empty());
     float_go(&mut ui, vec![Event::Text("xyz".into())], &mut now, |ui| search_view(&mut app, ui));
     assert!(float_there(&ui, "Nothing found"));
     float_go(&mut ui, vec![float_tap(Key::Enter)], &mut now, |ui| search_view(&mut app, ui));
@@ -355,7 +351,7 @@ fn the_pointer_marks_the_first_suggestion_too_also_when_its_the_only_one() {
         float_go(&mut ui, vec![], &mut now, |ui| suggest_view(&mut app, ui));
         float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, |ui| suggest_view(&mut app, ui));
         float_go(&mut ui, vec![Event::Text(typed.into())], &mut now, |ui| suggest_view(&mut app, ui));
-        assert!(suggest_marked(&ui) == "");
+        assert!(suggest_marked(&ui).is_empty());
         let at = float_mid(&ui, first);
         float_go(&mut ui, vec![Event::Move(at)], &mut now, |ui| suggest_view(&mut app, ui));
         assert!(suggest_marked(&ui) == first);
@@ -365,7 +361,7 @@ fn the_pointer_marks_the_first_suggestion_too_also_when_its_the_only_one() {
         float_go(&mut ui, vec![Event::Move(vec2(at.x + 3.0, at.y))], &mut now, |ui| suggest_view(&mut app, ui));
         float_go(&mut ui, vec![Event::Text(typed.into())], &mut now, |ui| suggest_view(&mut app, ui));
         float_go(&mut ui, vec![], &mut now, |ui| suggest_view(&mut app, ui));
-        assert!(suggest_marked(&ui) == "");
+        assert!(suggest_marked(&ui).is_empty());
         float_go(&mut ui, vec![float_tap(Key::Enter)], &mut now, |ui| suggest_view(&mut app, ui));
         assert!(app.submits == 1 && app.city == typed);
         float_go(&mut ui, vec![Event::Move(at)], &mut now, |ui| suggest_view(&mut app, ui));
@@ -398,11 +394,11 @@ fn a_press_of_the_field_opens_all_suggestions_when_its_asked_for() {
     float_go(&mut ui, vec![], &mut now, |ui| real_field_view(&mut app, ui));
     // Tab only goes there
     float_go(&mut ui, vec![float_tap(Key::Tab)], &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(float_focus(&ui) == "City" && suggested(&ui) == "");
+    assert!(float_focus(&ui) == "City" && suggested(&ui).is_empty());
     // Whatever the field says, and nothing is marked
     let field = float_mid(&ui, "City");
     float_go(&mut ui, float_click(field), &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(suggested(&ui) == all && suggest_marked(&ui) == "" && float_focus(&ui) == "City");
+    assert!(suggested(&ui) == all && suggest_marked(&ui).is_empty() && float_focus(&ui) == "City");
     float_go(&mut ui, vec![float_tap(Key::Enter)], &mut now, |ui| real_field_view(&mut app, ui));
     assert!(app.city == "Paris" && app.changes == 0);
     // Again leaves it open, for the caret
@@ -411,7 +407,7 @@ fn a_press_of_the_field_opens_all_suggestions_when_its_asked_for() {
     assert!(suggested(&ui) == all);
     // Closed by Escape until it's pressed again
     float_go(&mut ui, vec![float_tap(Key::Escape)], &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(suggested(&ui) == "");
+    assert!(suggested(&ui).is_empty());
     now += 2.0;
     float_go(&mut ui, float_click(field), &mut now, |ui| real_field_view(&mut app, ui));
     assert!(suggested(&ui) == all);
@@ -429,7 +425,7 @@ fn a_press_of_the_field_opens_all_suggestions_when_its_asked_for() {
         &mut now,
         |ui| real_field_view(&mut app, ui),
     );
-    assert!(app.city == "" && suggested(&ui) == all);
+    assert!(app.city.is_empty() && suggested(&ui) == all);
     // One that's typed to its end has nothing to add, until it's pressed or Down asks
     for e in [float_click(field), vec![float_tap(Key::Down)]] {
         now += 2.0;
@@ -440,13 +436,13 @@ fn a_press_of_the_field_opens_all_suggestions_when_its_asked_for() {
             |ui| real_field_view(&mut app, ui),
         );
         float_go(&mut ui, vec![Event::Text("aris".into())], &mut now, |ui| real_field_view(&mut app, ui));
-        assert!(app.city == "Paris" && suggested(&ui) == "");
+        assert!(app.city == "Paris" && suggested(&ui).is_empty());
         float_go(&mut ui, e.clone(), &mut now, |ui| real_field_view(&mut app, ui));
-        assert!(suggested(&ui) == all && suggest_marked(&ui) == "");
+        assert!(suggested(&ui) == all && suggest_marked(&ui).is_empty());
     }
     let events = float_click(float_mid(&ui, "Bern"));
     float_go(&mut ui, events, &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(app.city == "Bern" && app.changes == 1 && suggested(&ui) == "" && float_focus(&ui) == "City");
+    assert!(app.city == "Bern" && app.changes == 1 && suggested(&ui).is_empty() && float_focus(&ui) == "City");
     // It goes with the focus
     now += 2.0;
     float_go(&mut ui, float_click(field), &mut now, |ui| real_field_view(&mut app, ui));
@@ -464,9 +460,9 @@ fn without_asking_for_it_only_typing_and_down_open_suggestions_and_down_has_all_
     float_go(&mut ui, vec![], &mut now, |ui| real_field_view(&mut app, ui));
     let events = float_click(float_mid(&ui, "City"));
     float_go(&mut ui, events, &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(float_focus(&ui) == "City" && suggested(&ui) == "");
+    assert!(float_focus(&ui) == "City" && suggested(&ui).is_empty());
     float_go(&mut ui, vec![float_tap(Key::Down)], &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(suggested(&ui) == "Berlin, Bern, New Bern, Paris" && suggest_marked(&ui) == "");
+    assert!(suggested(&ui) == "Berlin, Bern, New Bern, Paris" && suggest_marked(&ui).is_empty());
     float_go(&mut ui, vec![float_tap(Key::Down)], &mut now, |ui| real_field_view(&mut app, ui));
     assert!(suggest_marked(&ui) == "Berlin" && app.city == "Paris");
     float_go(&mut ui, vec![float_tap(Key::Escape)], &mut now, |ui| real_field_view(&mut app, ui));
@@ -479,7 +475,7 @@ fn without_asking_for_it_only_typing_and_down_open_suggestions_and_down_has_all_
     );
     assert!(suggested(&ui) == "Paris");
     float_go(&mut ui, vec![float_tap(Key::Backspace)], &mut now, |ui| real_field_view(&mut app, ui));
-    assert!(app.city == "" && suggested(&ui) == "");
+    assert!(app.city.is_empty() && suggested(&ui).is_empty());
 }
 
 #[test]

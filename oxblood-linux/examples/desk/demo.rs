@@ -1,12 +1,9 @@
-//! Uses the bus without a window: does what each line of its input says and prints what it's told. For
-//! `tools/linux/fake_desktop.py`.
-
 use oxblood_core::{Answer, Event, FileKind, Question};
 use oxblood_linux::bus::{self, Desk, Icon};
 use oxblood_linux::wayland::{PollFd, seconds, sleep_on};
 use std::io::BufRead;
 
-fn main() {
+pub fn main() {
     let mut desk = Desk::open();
     desk.settle(1.0);
     println!("open {}", desk.is_open());

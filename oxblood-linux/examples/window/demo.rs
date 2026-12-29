@@ -1,10 +1,7 @@
-//! `window [seconds]`, 3 if not given. Asks for a cursor, an input method and the clipboard on the way, and pastes on
-//! Ctrl V, which `tools/linux/fake_compositor.py` checks.
-
 use oxblood_core::{Answer, Cursor, Event, Key, MouseButton, Phase, Question, Request, rect};
 use oxblood_linux::wayland::{Canvas, Failed, Options, Window, seconds};
 
-fn main() {
+pub fn main() {
     let secs = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(3u64);
     if let Err(Failed { why }) = show(secs as f64) {
         eprintln!("failed: {why}");

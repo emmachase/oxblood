@@ -4,6 +4,7 @@
 //!   1. from the leaves up, how wide everything wants to be and how narrow it can get ([`measure`])
 //!   2. from the root down, how wide it is and where ([`arrange_inside`])
 //!   3. and 4. the same for heights, with texts wrapped to their width in between
+//!
 //! All of it runs over [`LBox`], a small copy of what matters in a [`Style`], with 0 for x and 1 for y.
 
 mod flex;
