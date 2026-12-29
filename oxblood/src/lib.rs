@@ -32,6 +32,8 @@ mod inbox;
 mod menu;
 mod options;
 #[cfg_attr(target_os = "linux", path = "platform/linux.rs")]
+#[cfg_attr(target_os = "macos", path = "platform/mac.rs")]
+#[cfg_attr(windows, path = "platform/windows.rs")]
 mod platform;
 mod relaunch;
 mod window;

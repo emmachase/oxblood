@@ -430,7 +430,7 @@ impl Screen {
     }
 
     /// Draws the scene and shows it.
-    pub(crate) fn draw(&mut self, scene: &Scene) -> Outlook {
+    pub(crate) fn draw(&mut self, _host: Option<&Host>, scene: &Scene) -> Outlook {
         if scene.same {
             return Outlook::Same;
         }
@@ -459,7 +459,7 @@ impl Screen {
     }
 
     /// Only the compositor knows when the next frame may begin, see [`Host::pace`].
-    pub(crate) fn wait(&mut self) {}
+    pub(crate) fn wait(&mut self, _host: &Host) {}
 
     /// Windows are resized without an overlay here.
     pub(crate) fn follow_drag(&mut self, _host: &mut Host, _now: bool) -> bool {

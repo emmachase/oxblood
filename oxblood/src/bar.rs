@@ -1,6 +1,6 @@
 //! The parts of an app's own title bar.
 
-use oxblood_core::{BAR, BAR_CLOSE, BAR_MAXIMIZE, BAR_MINIMIZE, Rect, Ui, Vec2};
+use oxblood_core::{BAR, BAR_CLOSE, BAR_MAXIMIZE, BAR_MINIMIZE, Rect, Ui};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BarPart {
@@ -44,6 +44,6 @@ pub(crate) fn bar_areas(ui: &Ui) -> Vec<BarArea> {
 
 /// The innermost part at a point. The bar comes before what lies on it.
 #[cfg(any(target_os = "linux", test))]
-pub(crate) fn bar_part_at(areas: &[BarArea], at: Vec2) -> Option<BarPart> {
+pub(crate) fn bar_part_at(areas: &[BarArea], at: oxblood_core::Vec2) -> Option<BarPart> {
     areas.iter().rev().find(|area| area.rect.contains(at)).map(|area| area.part)
 }

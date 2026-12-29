@@ -7,7 +7,7 @@ use oxblood_core::{
 };
 
 use crate::{
-    Backdrop, WindowOptions,
+    WindowOptions,
     bar::{BarArea, bar_areas},
     desktop::usable,
     drive::{self, Driver},
@@ -192,6 +192,7 @@ pub(crate) enum Outlook {
     #[cfg_attr(target_os = "linux", expect(dead_code, reason = "Wayland tells the window and not the renderer"))]
     Covered,
     /// The system wasn't ready. It took the glyphs and pictures, but the scene has to come once more.
+    #[cfg_attr(windows, expect(dead_code, reason = "it waits for the swapchain before"))]
     Later,
     /// The device is gone. The next frame comes with every glyph and picture again, to a new device.
     Lost,
@@ -356,7 +357,7 @@ impl Window {
         let h = (self.ui.size.y * self.ui.scale).round() as u32;
         self.follow_drag();
         let (Some(host), Some(screen)) = (&mut self.host, &mut self.screen) else { return };
-        match screen.draw(&self.ui.scene) {
+        match screen.draw(Some(host), &self.ui.scene) {
             Outlook::Shown => {
                 self.ui.sent();
                 self.drew = true;
@@ -438,7 +439,7 @@ impl Window {
         let step = 1.0 / f64::from(host.refresh_rate());
         if self.drew || (!self.rested && !host.is_ready()) {
             if let Some(screen) = &mut self.screen {
-                screen.wait();
+                screen.wait(host);
             }
             host.pace();
         } else if !self.rested {
@@ -619,10 +620,11 @@ impl Waker {
     }
 }
 
+#[cfg(not(windows))]
 impl WindowOptions {
     /// Something behind the window shines through it.
     pub(crate) fn sees_through(&self) -> bool {
-        self.backdrop != Backdrop::None
+        self.backdrop != crate::Backdrop::None
     }
 }
 

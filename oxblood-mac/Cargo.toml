@@ -10,5 +10,12 @@ license.workspace = true
 oxblood-core.workspace = true
 unicode-segmentation.workspace = true
 
+[target.'cfg(any(target_os = "macos", oxblood_pretend))'.dev-dependencies]
+oxblood-pictures.workspace = true
+
+# To compare with
+[target.'cfg(all(oxblood_pretend, target_os = "linux"))'.dev-dependencies]
+oxblood-linux.workspace = true
+
 [lints]
 workspace = true

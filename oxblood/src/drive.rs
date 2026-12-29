@@ -107,7 +107,7 @@ mod driven {
             *screen = open_screen(None).ok();
         }
         let screen = screen.as_mut()?;
-        if screen.draw(&ui.scene) == Outlook::Shown {
+        if screen.draw(None, &ui.scene) == Outlook::Shown {
             ui.sent();
         }
         screen.pixels()
