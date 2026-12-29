@@ -1,0 +1,249 @@
+//! What a frame looks like, as the GPU reads it. The core writes it, a renderer uploads these arrays unchanged and
+//! draws the steps in order. Everything ordinary is one kind of instance read by one shader, so a whole window is
+//! usually one draw call and painting order needs no sorting.
+
+use crate::*;
+
+/// How the numbers of a [`Quad`] are read. "ext" is an index into [`Scene::data`], whose entries are 4 floats, and
+/// 0 is none. All lengths are pixels in the space of the quad's `xform`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Shape {
+    /// Rounded box. `a`: ext or 0 for a plain rectangle, `b`: gradient or 0 for `color`.
+    /// ext: [0] radii tl tr br bl, [1] border widths l t r b, [2] border color, [3] corner smoothing, -, -, -
+    Box,
+    /// Gaussian shadow. `a`: ext. The quad covers all it reaches.
+    /// ext: [0] the box that casts it, [1] its radii, [2] sigma, -, -, -, [3] the box to leave out, [4] its radii
+    Shadow,
+    /// Shadow inside a box. The same ext, where [0] is the hole and [3] the box it's inside of.
+    InnerShadow,
+    /// `a`: ext or 0 as for Box, `b`: [`ImageId`], `c`: index of an entry with the part shown as x y w h from 0 to 1,
+    /// which can reach outside when there's a [`Beyond`]. `flags`: [`Beyond`] times 2 (bits 1 and 2), 8 uses only its alpha.
+    /// Tinted by `color`, white leaves it as it is.
+    Image,
+    /// Coverage from the glyph atlas times `color`. `a`: x | y << 16 in texels, `b`: page. The quad is as big as the glyph,
+    /// or scaled while something animates.  `c`: w | h << 16 in texels
+    Glyph,
+    /// The same from the color atlas, only the alpha of `color` counts
+    ColorGlyph,
+    /// One piece of a stroke. `a`: ext, `b`: gradient or 0.
+    /// ext: [0] from, to, [1] the point before, the point after (the same as from or to at the ends),
+    /// [2] half width, cap (0 butt, 1 round, 2 square), dash length or 0, distance along the stroke at `from`
+    Segment,
+    /// Ring, pie or arc around the middle of the quad. `a`: ext, `b`: gradient or 0.
+    /// ext: [0] radius, half width (0 fills a pie), start, sweep in turns clockwise from the right, [1] round caps 0 or 1, -, -, -
+    Arc,
+    /// Filled outline. `a`: ext, `b`: gradient or 0, `c`: 1 for even-odd.
+    /// ext: [0] top, height of a band, how many bands, how many curves, then for each band an entry
+    /// (first index, count, -, -) into the list of indices, which are packed 4 to an entry after the bands, then the
+    /// curves, monotone in y, 2 entries each: [0] p0, p1, [1] p2, -, -
+    Path,
+    /// One shape in any number of layers. `a`: the shape, `b`: the first of `c` layers, from the bottom. The alpha of `color`
+    /// is the opacity of all together. Layers inside the shape are mixed as if it had no edge, and so are the ones around
+    /// it. Then the edge divides a pixel between the two.
+    /// Shape: [0] corner smoothing, the first operation, how many operations, -, [1] the box, [2] its radii. With operations,
+    /// see [`SdfOp`], they are the shape and not the box.
+    /// Layer, 4 entries: [0] kind, gradient or 0, -, -, [1] color, [2] moved by x y, sigma, spread, [3] sides l t r b.
+    /// Kinds: 0 a fill. 1 a shadow around the shape: the shape moved and grown by the spread, blurred. 2 a shadow inside it: what's
+    /// left of the shape when the moved one, made smaller by the spread and by `sides`, is taken away. 3 a border, as wide as `sides`.
+    /// Shadows of a box are exact. Those of operations are as soft as a Gaussian of sigma makes a straight edge, erf of
+    /// the distance, and take the largest of `sides` everywhere.
+    Layers,
+}
+
+/// An operation on the distance so far, which starts far outside. 3 entries:
+/// [0] shape (0 circle, 1 rounded box, 2 segment, 3 ellipse, 4 polygon star, 5 triangle, 6 arc), how it's joined (0 union,
+///     1 subtract, 2 intersect, 3 exclude), smoothness of the join in pixels, rounding,
+/// [1] and [2] its numbers. Circle: middle, radius. Box: middle, half size, radii from the top left clockwise. Segment: from, to, half width.
+///     Ellipse: middle, radii. Star: middle, outer radius, inner radius, points, turn. Triangle: three points.
+///     Arc: middle, radius, half width, the direction of its middle x y, cosine and sine of half its sweep. Its ends are round.
+/// A star with turn 0 has a point on the right, and turns clockwise.
+#[derive(Clone, Copy, Debug)]
+pub struct SdfOp {
+    pub head: [f32; 4],
+    pub a: [f32; 4],
+    pub b: [f32; 4],
+}
+
+/// 48 bytes, the same as `struct Quad` in the shaders.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Quad {
+    /// In pixels, before `xform`
+    pub rect: Rect,
+    /// RGBA, 8 bits each from the lowest, not premultiplied, opacity included
+    pub color: u32,
+    pub shape: Shape,
+    /// Index in [`Scene::clips`], 0 doesn't clip
+    pub clip: u32,
+    /// Index in [`Scene::xforms`], 0 changes nothing
+    pub xform: u32,
+    pub a: u32,
+    pub b: u32,
+    pub c: u32,
+    /// Bits: 1 don't dither, for the others see [`Shape`]
+    pub flags: u32,
+}
+
+impl Quad {
+    pub fn new(rect: Rect) -> Self {
+        Self { rect, color: 0, shape: Shape::Box, clip: 0, xform: 0, a: 0, b: 0, c: 0, flags: 0 }
+    }
+}
+
+impl Color {
+    pub fn pack(self) -> u32 {
+        todo!()
+    }
+}
+
+/// How a [`Clip`] cuts. All of them are a factor from 0 to 1 for every pixel, so none needs a layer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum ClipKind {
+    /// `rect` with `radii`
+    Box,
+    /// `radii` hold how far it fades from the left, top, right and bottom of `rect`. On a side with 0 it doesn't fade, and
+    /// outside `rect` there's nothing on any side.
+    Fade,
+    /// The alpha of the gradient at `data`. It goes on outside `rect`.
+    Mask,
+    /// The operations at `data`, how many are in `radii.tl`. `radii.tr` is how far inside the edge it cuts, the width of a border.
+    Sdf,
+}
+
+/// 48 bytes. A rounded rectangle that what refers to it is cut to, inside its parent. The core cuts by plain rectangles itself
+/// where nothing is turned, so only rounded or turned ones end up here, at most 4 behind each other.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Clip {
+    pub rect: Rect,
+    pub radii: Corners,
+    pub parent: u32,
+    pub xform: u32,
+    pub kind: ClipKind,
+    /// For the kinds that need it an index in [`Scene::data`]
+    pub data: u32,
+}
+
+impl Clip {
+    pub fn new(rect: Rect) -> Self {
+        Self { rect, radii: Corners::DEFAULT, parent: 0, xform: 0, kind: ClipKind::Box, data: 0 }
+    }
+}
+
+defaults! {
+    /// `x' = a x + c y + tx`, `y' = b x + d y + ty`, and the inverse of its first four numbers.
+    #[derive(Clone, Copy, Debug)]
+    #[repr(C)]
+    pub struct Affine {
+        pub a: f32 = 1.0,
+        pub b: f32 = 0.0,
+        pub c: f32 = 0.0,
+        pub d: f32 = 1.0,
+        pub tx: f32 = 0.0,
+        pub ty: f32 = 0.0,
+        pub pad0: f32 = 0.0,
+        pub pad1: f32 = 0.0,
+        pub ia: f32 = 1.0,
+        pub ib: f32 = 0.0,
+        pub ic: f32 = 0.0,
+        pub id: f32 = 1.0,
+    }
+}
+
+/// A pixel shader of the app's own, made by `sp shader`. 0 is none.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShaderId {
+    pub n: u32,
+}
+
+defaults! {
+    /// From [`Images::add`], 0 is none.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub struct ImageId {
+        pub n: u32 = 0,
+    }
+}
+
+/// What to draw, in order.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Step {
+    /// A range of [`Scene::quads`]
+    Quads {
+        first: u32,
+        count: u32,
+    },
+    /// Quad `quad`, a Box, filled by an app's shader instead of `color`. Like that of `Backdrop`, it isn't in the
+    /// range of any `Quads`. The alpha of its color is the opacity. At `data` are `rows` entries of numbers for
+    /// `struct Params` and right after them `count` values, 4 to an entry. With `behind` the shader can read what's painted
+    /// so far into the innermost layer, up to `reach` pixels around the quad.
+    Custom {
+        quad: u32,
+        shader: ShaderId,
+        data: u32,
+        rows: u32,
+        count: u32,
+        behind: bool,
+        reach: f32,
+    },
+    /// What follows goes into a layer of its own, painted at `End` with this opacity and blur. `bounds` are whole
+    /// pixels of the window, with room for the blur. `clip` cuts the result, and what's inside doesn't refer to it.
+    /// When `keep` isn't 0 and the same as in the last scene, what's inside hasn't changed and the renderer may use
+    /// the layer it still has, also when opacity, blur or clip are different.
+    /// `by` isn't 0 for a blur that grows with the distance from a shape: an index in [`Scene::data`] of the first operation
+    /// (see [`SdfOp`]), how many, their xform, and how far away the blur is as strong as `blur`, along a smooth step from
+    /// the edge. When that's negative it grows inside the shape and not outside.
+    Begin {
+        bounds: Rect,
+        opacity: f32,
+        blur: f32,
+        clip: u32,
+        keep: usize,
+        by: u32,
+    },
+    End,
+    /// Blurs what's painted so far inside quad `quad`. `by` as for `Begin`.
+    Backdrop {
+        quad: u32,
+        blur: f32,
+        by: u32,
+    },
+}
+
+defaults! {
+    #[derive(Clone, Debug)]
+    pub struct Scene {
+        /// In pixels
+        pub w: u32 = 0,
+        pub h: u32 = 0,
+        pub scale: f32 = 1.0,
+        pub clear: Color = CLEAR,
+        pub quads: Vec<Quad> = Vec::new(),
+        pub clips: Vec<Clip> = Vec::new(),
+        pub xforms: Vec<Affine> = Vec::new(),
+        /// Everything that doesn't fit into a quad. Entry 0 isn't used, 0 means none. The same for `clips` and `xforms`.
+        pub data: Vec<[f32; 4]> = Vec::new(),
+        pub steps: Vec<Step> = Vec::new(),
+        /// New glyphs, uploaded once before drawing. A renderer that lost its textures says so with [`Ui::forget_atlas`].
+        pub atlas: Vec<AtlasPatch> = Vec::new(),
+        /// Done before drawing, in order, and gone after
+        pub images: Vec<ImageChange> = Vec::new(),
+        /// Nothing differs from what was painted when [`Ui::sent`] was last called, so there's nothing to draw
+        pub same: bool = false,
+    }
+}
+
+/// New pixels for one of the two glyph atlases, to upload before drawing.
+#[derive(Clone, Debug)]
+pub struct AtlasPatch {
+    pub color: bool,
+    /// Pages are 2048 x 2048, a new one starts empty
+    pub page: u32,
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    /// One byte a pixel, or four when `color`
+    pub pixels: Vec<u8>,
+}

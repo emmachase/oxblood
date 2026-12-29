@@ -1,0 +1,13 @@
+[package]
+name = "oxblood-core"
+description = "The platform-independent part of oxblood: tree, layout, motion, input, painting and widgets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+unicode-segmentation.workspace = true
+
+[lints]
+workspace = true

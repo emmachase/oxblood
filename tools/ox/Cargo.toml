@@ -1,0 +1,15 @@
+[package]
+name = "ox"
+description = "Starts an app made with oxblood without a window and hands it commands from a shell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+oxblood-core.workspace = true
+oxblood-drive.workspace = true
+
+[lints]
+workspace = true

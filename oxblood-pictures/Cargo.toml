@@ -1,0 +1,18 @@
+[package]
+name = "oxblood-pictures"
+description = "Scenes made by hand that show everything a renderer has to be able to do"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+oxblood-core.workspace = true
+oxblood-drive.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+oxblood-linux.workspace = true
+
+[lints]
+workspace = true

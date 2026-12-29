@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = ["oxblood-core", "oxblood-drive", "oxblood-linux", "oxblood-pictures", "tools/ox"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+
+[workspace.dependencies]
+oxblood-core = { path = "oxblood-core" }
+oxblood-drive = { path = "oxblood-drive" }
+oxblood-linux = { path = "oxblood-linux" }
+miniz_oxide = "0.8"
+unicode-segmentation = "1"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+panic = "abort"
+lto = "fat"
+codegen-units = 1
+strip = true
